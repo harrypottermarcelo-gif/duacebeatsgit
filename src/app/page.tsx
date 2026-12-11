@@ -12,7 +12,7 @@ export default function HomePage() {
   return (
     <div className="min-h-screen bg-obsidian text-silver">
       <Navbar />
-      <main>
+      <main className="mx-auto w-full text-center">
         <HeroPrototype />
         <PartnerBrandsShowcase theme="dark" showGrid={false} />
         <MajorReleasesShowcase compact />

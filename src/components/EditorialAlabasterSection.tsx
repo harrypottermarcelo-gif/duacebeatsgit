@@ -50,9 +50,9 @@ export function EditorialAlabasterSection() {
         </p>
 
         {/* Clean Minimal 4-Column Telemetry Strip */}
-        <div className="mt-14 grid grid-cols-2 gap-6 border-y border-hairline-light py-8 sm:grid-cols-4">
+        <div className="mt-14 grid grid-cols-2 justify-items-center gap-6 border-y border-hairline-light py-8 sm:grid-cols-4">
           {stats.map((s) => (
-            <div key={s.label}>
+            <div key={s.label} className="flex flex-col items-center text-center">
               <div className="font-display text-2xl font-extrabold tracking-tight text-carbon sm:text-3xl">
                 {s.value}
               </div>

@@ -47,19 +47,19 @@ export function Navbar() {
 
   return (
     <header className="fixed inset-x-0 top-0 z-50 px-3 pt-3 sm:px-5">
-      <div className="mx-auto grid h-14 max-w-7xl grid-cols-3 items-center rounded-full border border-white/12 bg-obsidian/85 px-4 shadow-[0_14px_40px_-14px_rgba(0,0,0,0.8)] backdrop-blur-xl sm:px-6">
+      <div className="mx-auto grid h-14 max-w-7xl grid-cols-[1fr_auto_1fr] items-center gap-3 rounded-full border border-white/12 bg-obsidian/85 px-4 shadow-[0_14px_40px_-14px_rgba(0,0,0,0.8)] backdrop-blur-xl sm:px-6">
         {/* Left: Primary Nav (Desktop) / Menu Button (Mobile) */}
         <div className="flex items-center justify-start">
           <button
             type="button"
             onClick={() => setOpen((v) => !v)}
-            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/15 text-silver lg:hidden"
+            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/15 text-silver xl:hidden"
             aria-label="Toggle Menu"
           >
             {open ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
           </button>
 
-          <nav className="hidden items-center gap-5 lg:flex">
+          <nav className="hidden items-center gap-5 xl:flex">
             {leftLinks.map((item) => (
               <Link
                 key={item.href}
@@ -151,7 +151,7 @@ export function Navbar() {
 
       {/* Centered Mobile Drawer */}
       {open && (
-        <div className="mx-auto mt-2 max-w-md rounded-2xl border border-white/12 bg-obsidian/95 p-5 text-center shadow-2xl backdrop-blur-xl lg:hidden">
+        <div className="mx-auto mt-2 max-w-md rounded-2xl border border-white/12 bg-obsidian/95 p-5 text-center shadow-2xl backdrop-blur-xl xl:hidden">
           <div className="flex flex-col items-center gap-2">
             {allLinks.map((item) => (
               <Link

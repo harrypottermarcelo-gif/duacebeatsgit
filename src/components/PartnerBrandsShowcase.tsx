@@ -189,7 +189,7 @@ export function PartnerBrandsShowcase({
   return (
     <section
       id="brands"
-      className={`relative overflow-hidden border-y py-14 ${
+      className={`relative overflow-hidden border-y py-10 text-center ${
         isDark
           ? "border-white/8 bg-obsidian text-alabaster"
           : "border-hairline-light bg-travertine text-carbon"

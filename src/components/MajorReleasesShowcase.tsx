@@ -27,7 +27,7 @@ export function MajorReleasesShowcase({ compact = false }: { compact?: boolean }
             theme="dark"
           />
 
-          <div className="mt-14 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-14 grid justify-items-center gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {curated.map((release, idx) => (
               <motion.a
                 key={release.id}
@@ -39,7 +39,7 @@ export function MajorReleasesShowcase({ compact = false }: { compact?: boolean }
                 viewport={{ once: true, amount: 0.2 }}
                 transition={{ duration: 0.5, delay: idx * 0.05 }}
                 whileHover={{ y: -6 }}
-                className="group flex flex-col items-center text-center"
+                className="group flex w-full max-w-sm flex-col items-center text-center"
               >
                 <div className="relative aspect-square w-full overflow-hidden rounded-2xl border border-white/10 bg-graphite transition-colors group-hover:border-signal/60">
                   <Image
