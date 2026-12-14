@@ -58,6 +58,7 @@ import { AdminServicesPanel } from "@/components/dashboard/AdminServicesPanel";
 import {
   CreateProductMode,
   CreateProductStudio,
+  InstrumentalToolMode,
 } from "@/components/dashboard/CreateProductStudio";
 import { MultichannelPublishingPanel } from "@/components/dashboard/MultichannelPublishingPanel";
 import { FinanceWalletPanel } from "@/components/dashboard/FinanceWalletPanel";
@@ -217,13 +218,19 @@ export function SuperAdminDashboard({ initialUser }: { initialUser: AuthUser }) 
   const [pillar, setPillar] = useState<PillarId>("home");
   const [studioSub, setStudioSub] = useState<StudioSub>("hub");
   const [storeSub, setStoreSub] = useState<StoreSub>("catalog");
-  const [createProductMode, setCreateProductMode] = useState<CreateProductMode>("FAST_BEAT");
+  const [createProductMode, setCreateProductMode] = useState<CreateProductMode>("INSTRUMENTALS");
+  const [createInstrumentalTool, setCreateInstrumentalTool] =
+    useState<InstrumentalToolMode>("MANUAL");
   const [createProductSeed, setCreateProductSeed] = useState(0);
   const [commercialSub, setCommercialSub] = useState<CommercialSub>("finance");
   const [systemSub, setSystemSub] = useState<SystemSub>("users");
 
-  const openCreateProduct = (mode: CreateProductMode = "FAST_BEAT") => {
+  const openCreateProduct = (
+    mode: CreateProductMode = "INSTRUMENTALS",
+    tool: InstrumentalToolMode = "MANUAL"
+  ) => {
     setCreateProductMode(mode);
+    setCreateInstrumentalTool(tool);
     setCreateProductSeed((s) => s + 1);
     setPillar("store");
     setStoreSub("create");
@@ -655,7 +662,7 @@ export function SuperAdminDashboard({ initialUser }: { initialUser: AuthUser }) 
           label: "Criar Novo Produto",
           icon: <Plus className="h-3.5 w-3.5" />,
           active: pillar === "store" && storeSub === "create",
-          onSelect: () => openCreateProduct("FAST_BEAT"),
+          onSelect: () => openCreateProduct("INSTRUMENTALS", "MANUAL"),
         },
         {
           id: "sub-catalog",
@@ -800,7 +807,7 @@ export function SuperAdminDashboard({ initialUser }: { initialUser: AuthUser }) 
           "mp3",
         ],
         icon: <Zap className="h-4 w-4" />,
-        onSelect: () => openCreateProduct("FAST_BEAT"),
+        onSelect: () => openCreateProduct("INSTRUMENTALS", "FAST_BEAT"),
       },
       {
         id: "nav-publishing",
@@ -1000,7 +1007,7 @@ export function SuperAdminDashboard({ initialUser }: { initialUser: AuthUser }) 
       title: "FastBeatPublishing DSP & FFmpeg",
       detail: "Análise local WAV/MP3 para Instrumental, Trilha e Jingle pronta em Minha Loja → Criar Novo Produto.",
       tone: "success",
-      onClick: () => openCreateProduct("FAST_BEAT"),
+      onClick: () => openCreateProduct("INSTRUMENTALS", "FAST_BEAT"),
     });
     return list;
   }, [integrations]);
@@ -1203,7 +1210,7 @@ export function SuperAdminDashboard({ initialUser }: { initialUser: AuthUser }) 
         <div className="mt-3 space-y-2">
           <button
             type="button"
-            onClick={() => openCreateProduct("FAST_BEAT")}
+            onClick={() => openCreateProduct("INSTRUMENTALS", "FAST_BEAT")}
             className="flex w-full items-center justify-between rounded-xl bg-signal px-3.5 py-2.5 text-xs font-semibold text-[#0B0B0C] transition-colors hover:bg-signal-hover"
           >
             <span className="flex items-center gap-2">
@@ -1214,11 +1221,11 @@ export function SuperAdminDashboard({ initialUser }: { initialUser: AuthUser }) 
 
           <button
             type="button"
-            onClick={() => openCreateProduct("DRUMKIT_PACK")}
+            onClick={() => openCreateProduct("INSTRUMENTALS", "MANUAL")}
             className="flex w-full items-center justify-between rounded-xl border border-white/[0.08] bg-[#121215] px-3.5 py-2.5 text-xs font-medium text-[#F5F5F5] hover:border-white/20"
           >
             <span className="flex items-center gap-2">
-              <Plus className="h-3.5 w-3.5 text-signal" /> Criar Novo Produto Digital
+              <Plus className="h-3.5 w-3.5 text-signal" /> Criar Novo Produto
             </span>
             <ArrowUpRight className="h-3.5 w-3.5 text-[#71717A]" />
           </button>
@@ -1367,7 +1374,7 @@ export function SuperAdminDashboard({ initialUser }: { initialUser: AuthUser }) 
             <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
               <button
                 type="button"
-                onClick={() => openCreateProduct("FAST_BEAT")}
+                onClick={() => openCreateProduct("INSTRUMENTALS", "FAST_BEAT")}
                 className="group flex flex-col justify-between rounded-2xl border border-white/[0.08] bg-[#111113] p-4 text-left transition-colors hover:border-signal/50 hover:bg-[#151518]"
               >
                 <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-signal/15 text-signal">
@@ -1381,7 +1388,7 @@ export function SuperAdminDashboard({ initialUser }: { initialUser: AuthUser }) 
 
               <button
                 type="button"
-                onClick={() => openCreateProduct("EBOOK")}
+                onClick={() => openCreateProduct("INSTRUMENTALS", "MANUAL")}
                 className="group flex flex-col justify-between rounded-2xl border border-white/[0.08] bg-[#111113] p-4 text-left transition-colors hover:border-white/[0.18] hover:bg-[#151518]"
               >
                 <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#1A1A1D] text-[#FAFAFA]">
@@ -1389,7 +1396,7 @@ export function SuperAdminDashboard({ initialUser }: { initialUser: AuthUser }) 
                 </span>
                 <div className="mt-4">
                   <div className="text-sm font-semibold text-[#FAFAFA]">Criar Novo Produto</div>
-                  <div className="mt-0.5 text-[11px] text-[#71717A]">E-books, cursos, kits e plugins</div>
+                  <div className="mt-0.5 text-[11px] text-[#71717A]">Instrumentais, e-books, cursos e mais</div>
                 </div>
               </button>
 
@@ -1545,7 +1552,7 @@ export function SuperAdminDashboard({ initialUser }: { initialUser: AuthUser }) 
                 <div className="space-y-2.5">
                   <button
                     type="button"
-                    onClick={() => openCreateProduct("FAST_BEAT")}
+                    onClick={() => openCreateProduct("INSTRUMENTALS", "FAST_BEAT")}
                     className="flex w-full items-center justify-between rounded-xl border border-white/[0.06] bg-[#0D0D0F] p-3 text-left hover:border-white/[0.14]"
                   >
                     <div className="flex items-center gap-2.5">
@@ -1626,8 +1633,8 @@ export function SuperAdminDashboard({ initialUser }: { initialUser: AuthUser }) 
                     badgeTone: "signal" as const,
                     desc: "Suba WAV/MP3 em Minha Loja → Criar Novo Produto: detecção IA de BPM, tom, nome e classificação Instrumental, Trilha ou Jingle.",
                     icon: <Zap className="h-6 w-6 text-signal" />,
-                    actionLabel: "Abrir em Criar Novo Produto",
-                    onOpen: () => openCreateProduct("FAST_BEAT"),
+                    actionLabel: "Abrir em Vender Instrumentais",
+                    onOpen: () => openCreateProduct("INSTRUMENTALS", "FAST_BEAT"),
                   },
                   {
                     id: "app-social-publisher",
@@ -1753,11 +1760,12 @@ export function SuperAdminDashboard({ initialUser }: { initialUser: AuthUser }) 
         {/* ==================== MINHA LOJA ==================== */}
         {pillar === "store" && (
           <div className="space-y-4">
-            {/* Sub 0: Criar Novo Produto (FastBeatPublishing + E-books, Cursos, Drumkits/Packs, Presets, Plugins) */}
+            {/* Sub 0: Criar Novo Produto (Aba Vender Instrumentais c/ FastBeatPublishing + Digitais) */}
             {storeSub === "create" && (
               <CreateProductStudio
-                key={`${createProductMode}-${createProductSeed}`}
+                key={`${createProductMode}-${createInstrumentalTool}-${createProductSeed}`}
                 initialMode={createProductMode}
+                initialInstrumentalTool={createInstrumentalTool}
                 onCatalogChanged={loadAll}
                 onGoToCatalog={() => setStoreSub("catalog")}
                 onNotify={notify}
@@ -1781,7 +1789,7 @@ export function SuperAdminDashboard({ initialUser }: { initialUser: AuthUser }) 
 
                   <button
                     type="button"
-                    onClick={() => openCreateProduct("FAST_BEAT")}
+                    onClick={() => openCreateProduct("INSTRUMENTALS", "MANUAL")}
                     className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-[#FAFAFA] px-3.5 py-2 text-xs font-semibold text-[#09090B] hover:bg-white"
                   >
                     <Plus className="h-3.5 w-3.5" />
