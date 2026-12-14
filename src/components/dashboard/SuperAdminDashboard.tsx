@@ -1332,6 +1332,15 @@ export function SuperAdminDashboard({ initialUser }: { initialUser: AuthUser }) 
           setCommercialSub("finance");
         },
       }}
+      sidebarMeter={{
+        label: "CATÁLOGO",
+        valueText: `${m?.publishedProducts ?? 0} / ${Math.max(1, m?.totalProducts ?? 1)} ativos`,
+        ratio:
+          (m?.totalProducts ?? 0) > 0
+            ? (m?.publishedProducts ?? 0) / (m?.totalProducts ?? 1)
+            : 0.25,
+      }}
+      onOpenProfile={() => setPillar("my-settings")}
       searchItems={searchItems}
       notifications={notifications}
       inspector={inspectorNode}
