@@ -17,6 +17,7 @@ import {
   EyeOff,
   FileCheck2,
   Home,
+  LayoutGrid,
   Megaphone,
   Music2,
   Package,
@@ -69,7 +70,7 @@ import {
 } from "@/server/rbac";
 
 type PillarId = "home" | "studio" | "store" | "commercial" | "system" | "my-settings";
-type StudioSub = "ai-manager" | "publishing" | "ai-costs";
+type StudioSub = "hub" | "ai-manager" | "publishing" | "ai-costs";
 type StoreSub = "catalog" | "licenses" | "marketing";
 type CommercialSub = "finance" | "orders" | "schedule";
 type SystemSub = "users" | "audit";
@@ -197,7 +198,7 @@ export function SuperAdminDashboard({ initialUser }: { initialUser: AuthUser }) 
   const [currentUser, setCurrentUser] = useState<AuthUser>(initialUser);
   // Navigation + Sub-navigation Pills
   const [pillar, setPillar] = useState<PillarId>("home");
-  const [studioSub, setStudioSub] = useState<StudioSub>("ai-manager");
+  const [studioSub, setStudioSub] = useState<StudioSub>("hub");
   const [storeSub, setStoreSub] = useState<StoreSub>("catalog");
   const [commercialSub, setCommercialSub] = useState<CommercialSub>("finance");
   const [systemSub, setSystemSub] = useState<SystemSub>("users");
@@ -588,14 +589,24 @@ export function SuperAdminDashboard({ initialUser }: { initialUser: AuthUser }) 
     },
     {
       id: "studio",
-      label: "FastPublishing",
-      shortLabel: "FastPub",
+      label: "Aplicativos",
+      shortLabel: "Apps",
       group: "Ferramentas",
-      icon: <Zap className="h-[17px] w-[17px]" />,
+      icon: <LayoutGrid className="h-[17px] w-[17px]" />,
       subItems: [
         {
+          id: "sub-hub",
+          label: "Todos os Aplicativos",
+          icon: <LayoutGrid className="h-3.5 w-3.5" />,
+          active: pillar === "studio" && studioSub === "hub",
+          onSelect: () => {
+            setPillar("studio");
+            setStudioSub("hub");
+          },
+        },
+        {
           id: "sub-ai",
-          label: "Upload & IA",
+          label: "FastPublishing",
           icon: <Zap className="h-3.5 w-3.5" />,
           active: pillar === "studio" && studioSub === "ai-manager",
           onSelect: () => {
@@ -605,7 +616,7 @@ export function SuperAdminDashboard({ initialUser }: { initialUser: AuthUser }) 
         },
         {
           id: "sub-pub",
-          label: "Canais YT/IG",
+          label: "Publicação YT/IG",
           icon: <Radio className="h-3.5 w-3.5" />,
           active: pillar === "studio" && studioSub === "publishing",
           onSelect: () => {
@@ -987,9 +998,10 @@ export function SuperAdminDashboard({ initialUser }: { initialUser: AuthUser }) 
 
   // Contextual Pillar + Sub-page Titles (clean breadcrumb-free header since menu controls sub-pages)
   const studioTitleMap: Record<StudioSub, string> = {
-    "ai-manager": "FastPublishing — Upload & IA",
-    publishing: "FastPublishing — Canais YT/IG",
-    "ai-costs": "FastPublishing — Custos IA",
+    hub: "Aplicativos",
+    "ai-manager": "Aplicativos — FastPublishing",
+    publishing: "Aplicativos — Publicação YT/IG",
+    "ai-costs": "Aplicativos — Custos IA",
   };
   const storeTitleMap: Record<StoreSub, string> = {
     catalog: "Minha Loja — Catálogo & Produtos",
@@ -1304,7 +1316,11 @@ export function SuperAdminDashboard({ initialUser }: { initialUser: AuthUser }) 
       user={currentUser}
       tabs={pillars}
       activeTab={pillar}
-      onSelectTab={(id) => setPillar(id as PillarId)}
+      onSelectTab={(id) => {
+        const next = id as PillarId;
+        setPillar(next);
+        if (next === "studio") setStudioSub("hub");
+      }}
       title={headerCopy[pillar].title}
       subtitle={headerCopy[pillar].subtitle}
       summaryPill={{
@@ -1594,9 +1610,149 @@ export function SuperAdminDashboard({ initialUser }: { initialUser: AuthUser }) 
           </div>
         )}
 
-        {/* ==================== FASTPUBLISHING (FERRAMENTAS) ==================== */}
+        {/* ==================== APLICATIVOS & FASTPUBLISHING (FERRAMENTAS) ==================== */}
         {pillar === "studio" && (
-          <div className="space-y-4">
+          <div className="space-y-5">
+            {studioSub === "hub" && (
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 sm:gap-5">
+                {[
+                  {
+                    id: "app-fastpublishing",
+                    name: "FastPublishing",
+                    badge: "Ativo",
+                    badgeTone: "signal" as const,
+                    desc: "Upload WAV/MP3, análise DSP (BPM/Tom), naming IA, capas PNG e vídeos MP4 automáticos.",
+                    icon: <Zap className="h-6 w-6 text-signal" />,
+                    actionLabel: "Abrir FastPublishing",
+                    onOpen: () => setStudioSub("ai-manager"),
+                  },
+                  {
+                    id: "app-social-publisher",
+                    name: "Social Publisher",
+                    badge: "Ativo",
+                    badgeTone: "success" as const,
+                    desc: "Publicação e agendamento de Beats no YouTube, Shorts e Instagram Reels.",
+                    icon: <Radio className="h-6 w-6 text-[#FAFAFA]" />,
+                    actionLabel: "Abrir Canais",
+                    onOpen: () => setStudioSub("publishing"),
+                  },
+                  {
+                    id: "app-contracts",
+                    name: "Contratos PDF",
+                    badge: "Ativo",
+                    badgeTone: "success" as const,
+                    desc: "Construtor passo a passo de licenças Basic, Premium, Unlimited e Exclusive com PDF.",
+                    icon: <FileCheck2 className="h-6 w-6 text-[#FAFAFA]" />,
+                    actionLabel: "Gerenciar Licenças",
+                    onOpen: () => {
+                      setPillar("store");
+                      setStoreSub("licenses");
+                    },
+                  },
+                  {
+                    id: "app-marketing",
+                    name: "Cupons & Campanhas",
+                    badge: "Ativo",
+                    badgeTone: "success" as const,
+                    desc: "Crie códigos de desconto em % ou R$ e banners promocionais para acelerar vendas.",
+                    icon: <Ticket className="h-6 w-6 text-[#FAFAFA]" />,
+                    actionLabel: "Abrir Campanhas",
+                    onOpen: () => {
+                      setPillar("store");
+                      setStoreSub("marketing");
+                    },
+                  },
+                  {
+                    id: "app-gateways",
+                    name: "Gateways Diretos",
+                    badge: "Ativo",
+                    badgeTone: "success" as const,
+                    desc: "Receba via Mercado Pago PIX, Stripe Global USD e Crypto Wallet com gráfico real.",
+                    icon: <Wallet className="h-6 w-6 text-[#FAFAFA]" />,
+                    actionLabel: "Abrir Gateways",
+                    onOpen: () => {
+                      setPillar("commercial");
+                      setCommercialSub("finance");
+                    },
+                  },
+                  {
+                    id: "app-agenda",
+                    name: "Agenda & .ICS",
+                    badge: "Ativo",
+                    badgeTone: "success" as const,
+                    desc: "Gestão de compromissos confirmados, sessões de estúdio e mentorias sem conflitos.",
+                    icon: <Calendar className="h-6 w-6 text-[#FAFAFA]" />,
+                    actionLabel: "Abrir Agenda",
+                    onOpen: () => {
+                      setPillar("commercial");
+                      setCommercialSub("schedule");
+                    },
+                  },
+                  {
+                    id: "app-ai-costs",
+                    name: "Monitor de Custos IA",
+                    badge: "Ativo",
+                    badgeTone: "neutral" as const,
+                    desc: "Controle de gastos mensais, orçamento de APIs externas e auditoria de processamento.",
+                    icon: <DollarSign className="h-6 w-6 text-[#FAFAFA]" />,
+                    actionLabel: "Ver Custos",
+                    onOpen: () => setStudioSub("ai-costs"),
+                  },
+                  {
+                    id: "app-dsp-dist",
+                    name: "Distribuição Streaming",
+                    badge: "Em Breve",
+                    badgeTone: "neutral" as const,
+                    desc: "Arquitetura preparada para futura entrega direta em Spotify, Apple Music e Deezer.",
+                    icon: <Disc3 className="h-6 w-6 text-[#71717A]" />,
+                    actionLabel: "Arquitetura Pronta",
+                    onOpen: null,
+                  },
+                ].map((app) => (
+                  <div
+                    key={app.id}
+                    onClick={() => app.onOpen?.()}
+                    className={`group flex aspect-square flex-col justify-between rounded-2xl border p-5 transition-all sm:p-6 ${
+                      app.onOpen
+                        ? "cursor-pointer border-white/[0.08] bg-[#111113] hover:border-white/[0.2] hover:bg-[#151518]"
+                        : "border-white/[0.05] bg-[#0D0D0F] opacity-75"
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <span className="flex h-12 w-12 items-center justify-center rounded-2xl border border-white/[0.08] bg-[#18181B]">
+                        {app.icon}
+                      </span>
+                      <StatusBadge status={app.badgeTone} label={app.badge} />
+                    </div>
+
+                    <div className="my-auto pt-4">
+                      <h3 className="font-sans text-base font-semibold text-[#FAFAFA]">
+                        {app.name}
+                      </h3>
+                      <p className="mt-1.5 text-xs leading-relaxed text-[#71717A]">
+                        {app.desc}
+                      </p>
+                    </div>
+
+                    <div className="flex items-center justify-between border-t border-white/[0.06] pt-3 text-xs font-medium">
+                      <span
+                        className={
+                          app.onOpen
+                            ? "text-[#FAFAFA] group-hover:text-signal"
+                            : "text-[#52525B]"
+                        }
+                      >
+                        {app.actionLabel}
+                      </span>
+                      {app.onOpen && (
+                        <ArrowUpRight className="h-4 w-4 text-[#71717A] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-signal" />
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
             {studioSub === "ai-manager" && (
               <AiBeatManagerPanel
                 initialSubTab="studio"
