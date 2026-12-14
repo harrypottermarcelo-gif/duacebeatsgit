@@ -1,6 +1,6 @@
 import crypto from "node:crypto";
-import { generateId } from "@/server/crypto";
-import { appendAudit, DbOrder, DuaceDatabase, mutateDb } from "@/server/db";
+import { decryptSecret, generateId } from "@/server/crypto";
+import { appendAudit, DbOrder, DuaceDatabase, mutateDb, readDb } from "@/server/db";
 import { creditOrderToLedger } from "@/server/finance";
 import { syncBookingToGoogleCalendar } from "@/server/google-calendar";
 import { STORE_PLUGINS_CATALOG } from "@/data/store";
@@ -10,6 +10,48 @@ export interface GatewayStatus {
   stripeConfigured: boolean;
   googleCalendarConfigured: boolean;
   resendConfigured: boolean;
+}
+
+function safeDecrypt(enc: string | null | undefined): string | null {
+  if (!enc) return null;
+  try {
+    return decryptSecret(enc);
+  } catch {
+    return null;
+  }
+}
+
+export async function resolvePaymentGatewaySecrets() {
+  const db = await readDb();
+  const gw = db.paymentGateways;
+
+  const mpToken =
+    process.env.MERCADO_PAGO_ACCESS_TOKEN ||
+    (gw?.mercadoPago.enabled ? safeDecrypt(gw.mercadoPago.encryptedAccessToken) : null);
+  const mpWebhookSecret =
+    process.env.MERCADO_PAGO_WEBHOOK_SECRET ||
+    (gw?.mercadoPago.enabled ? safeDecrypt(gw.mercadoPago.encryptedWebhookSecret) : null);
+
+  const stripeKey =
+    process.env.STRIPE_SECRET_KEY ||
+    (gw?.stripe.enabled ? safeDecrypt(gw.stripe.encryptedSecretKey) : null);
+  const stripeWebhookSecret =
+    process.env.STRIPE_WEBHOOK_SECRET ||
+    (gw?.stripe.enabled ? safeDecrypt(gw.stripe.encryptedWebhookSecret) : null);
+
+  const cryptoKey =
+    process.env.CRYPTO_PAYOUT_API_KEY ||
+    process.env.NOWPAYMENTS_API_KEY ||
+    (gw?.crypto.enabled ? safeDecrypt(gw.crypto.encryptedApiKey) : null);
+
+  return {
+    mpToken,
+    mpWebhookSecret,
+    stripeKey,
+    stripeWebhookSecret,
+    cryptoKey,
+    cryptoWalletAddress: gw?.crypto.enabled ? gw.crypto.walletAddress : "",
+  };
 }
 
 export function getIntegrationsStatus(): GatewayStatus {
@@ -91,7 +133,7 @@ export async function createMercadoPagoPreference(
   | { configured: true; ok: true; checkoutUrl: string; preferenceId: string }
   | { configured: true; ok: false; error: string }
 > {
-  const token = process.env.MERCADO_PAGO_ACCESS_TOKEN;
+  const { mpToken: token } = await resolvePaymentGatewaySecrets();
   if (!token) {
     return {
       configured: false,
@@ -174,7 +216,7 @@ export async function createStripeCheckoutSession(
   | { configured: true; ok: true; checkoutUrl: string; sessionId: string }
   | { configured: true; ok: false; error: string }
 > {
-  const key = process.env.STRIPE_SECRET_KEY;
+  const { stripeKey: key } = await resolvePaymentGatewaySecrets();
   if (!key) {
     return {
       configured: false,

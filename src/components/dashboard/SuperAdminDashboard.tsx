@@ -816,28 +816,13 @@ export function SuperAdminDashboard({ initialUser }: { initialUser: AuthUser }) 
   const inspectedProduct = products.find((p) => p.id === selectedProductId) || null;
   const inspectedUser = users.find((u) => u.id === selectedUserId) || null;
 
-  // Contextual Pillar Titles
+  // Contextual Pillar Titles (Clean single-line headers, zero bloat)
   const headerCopy: Record<PillarId, { title: string; subtitle: string }> = {
-    home: {
-      title: "Centro de Operações DUACE",
-      subtitle: "Visão limpa da sua plataforma musical, loja e automação IA",
-    },
-    studio: {
-      title: "Estúdio IA & Publicação",
-      subtitle: "Suba seus beats, gere capas/vídeos MP4, publique e controle custos",
-    },
-    store: {
-      title: "Loja & Licenciamento",
-      subtitle: "Gerencie catálogo, preços, licenças PDF, cupons e banners",
-    },
-    commercial: {
-      title: "Operação Comercial",
-      subtitle: "Pedidos reais, Mix & Master e agenda de estúdio sem conflitos",
-    },
-    system: {
-      title: "Sistema & Governança",
-      subtitle: "Controle de usuários RBAC, logs de auditoria e backup seguro",
-    },
+    home: { title: "Início", subtitle: "" },
+    studio: { title: "Estúdio IA", subtitle: "" },
+    store: { title: "Loja", subtitle: "" },
+    commercial: { title: "Comercial", subtitle: "" },
+    system: { title: "Sistema", subtitle: "" },
   };
 
   // ==================== ZONE 3: CONTEXTUAL QUICK INSPECTOR ====================
@@ -1155,75 +1140,51 @@ export function SuperAdminDashboard({ initialUser }: { initialUser: AuthUser }) 
       <div className="space-y-6">
         <ToastBanner toast={toast} onDismiss={() => setToast(null)} />
 
-        {/* ==================== PILAR 1: INÍCIO ==================== */}
+        {/* ==================== PILAR 1: INÍCIO (CLEAN PURE-BLACK MOBILE-FIRST) ==================== */}
         {pillar === "home" && (
-          <div className="space-y-6">
-            {/* Hero Spotlight Card (inspired by reference visual hierarchy) */}
-            <div className="relative overflow-hidden rounded-3xl border border-white/[0.08] bg-[#19191E] p-6 sm:p-7">
-              <div className="grid items-center gap-6 md:grid-cols-12">
-                <div className="relative aspect-[16/10] overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0B0B0C] md:col-span-5">
-                  <Image
-                    src={CURATED_PHOTOS.heroLedMono}
-                    alt="DUACE Studio"
-                    fill
-                    sizes="(max-width: 768px) 100vw, 40vw"
-                    className="object-cover"
-                  />
-                  <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent p-3.5">
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-black/60 px-2.5 py-1 font-mono text-[10px] text-signal backdrop-blur-md">
-                      <Cpu className="h-3 w-3" /> DSP Local + FFmpeg Ativos
-                    </span>
-                  </div>
-                </div>
-
-                <div className="md:col-span-7">
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-signal/30 bg-signal/10 px-3 py-1 font-mono text-[10px] font-semibold text-signal uppercase">
-                    SUPER ADMIN • DUACE OS
-                  </span>
-                  <h2 className="mt-3 font-display text-2xl font-bold tracking-tight text-[#F5F5F5] sm:text-3xl">
-                    Olá, DUACE. Pronto para lançar seu próximo beat?
-                  </h2>
-                  <p className="mt-2 max-w-xl text-sm leading-relaxed text-[#A1A1AA]">
-                    Arraste um arquivo WAV ou MP3 no Estúdio IA para extrair BPM, tonalidade,
-                    gerar capas em 3 formatos, renderizar vídeos MP4 e publicar na loja em minutos.
-                  </p>
-
-                  <div className="mt-5 flex flex-wrap gap-2.5">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setPillar("studio");
-                        setStudioSub("ai-manager");
-                      }}
-                      className="inline-flex items-center gap-2 rounded-full bg-signal px-5 py-2.5 text-xs font-semibold text-[#0B0B0C] transition-colors hover:bg-signal-hover"
-                    >
-                      <Sparkles className="h-4 w-4" /> Enviar Novo Beat no AI Beat Manager
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setPillar("store");
-                        setStoreSub("catalog");
-                        setProdWizardStep(0);
-                        setShowNewProduct(true);
-                      }}
-                      className="inline-flex items-center gap-2 rounded-full border border-white/[0.12] bg-[#121215] px-5 py-2.5 text-xs font-medium text-[#F5F5F5] hover:border-white/25"
-                    >
-                      <Plus className="h-4 w-4" /> Cadastrar Produto
-                    </button>
-                  </div>
-                </div>
+          <div className="space-y-5">
+            {/* Compact Quick Actions Bar */}
+            <div className="flex flex-col justify-between gap-3 rounded-2xl border border-white/[0.07] bg-[#111113] p-4 sm:flex-row sm:items-center sm:p-5">
+              <div>
+                <h2 className="font-sans text-base font-semibold text-[#FAFAFA]">
+                  Olá, DUACE
+                </h2>
+                <p className="mt-0.5 text-xs text-[#71717A]">
+                  Envie um novo beat ou gerencie sua loja em 1 toque.
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPillar("studio");
+                    setStudioSub("ai-manager");
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#FAFAFA] px-4 py-2 text-xs font-semibold text-[#09090B] hover:bg-white"
+                >
+                  <Sparkles className="h-3.5 w-3.5" /> Enviar Novo Beat
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPillar("store");
+                    setStoreSub("catalog");
+                    setProdWizardStep(0);
+                    setShowNewProduct(true);
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-white/[0.1] bg-[#18181B] px-4 py-2 text-xs font-medium text-[#FAFAFA] hover:bg-[#222226]"
+                >
+                  <Plus className="h-3.5 w-3.5" /> Novo Produto
+                </button>
               </div>
             </div>
 
-            {/* 4 Clean Real KPIs */}
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {/* 3 Crisp Monochrome KPIs (Reference Style) */}
+            <div className="grid gap-3 sm:grid-cols-3">
               <StatCard
-                label="Saldo & Faturamento (BRL)"
+                label="Faturamento (BRL)"
                 value={`R$ ${(m?.revenueBrl ?? 0).toLocaleString("pt-BR")}`}
-                hint={`USD $${(m?.revenueUsd ?? 0).toLocaleString("en-US")} • Clique para sacar & ver analytics`}
-                icon={<Wallet className="h-4 w-4" />}
-                accent="signal"
+                hint={`USD $${(m?.revenueUsd ?? 0).toLocaleString("en-US")} • Gateways diretos`}
                 onClick={() => {
                   setPillar("commercial");
                   setCommercialSub("finance");
@@ -1232,29 +1193,16 @@ export function SuperAdminDashboard({ initialUser }: { initialUser: AuthUser }) 
               <StatCard
                 label="Produtos na Loja"
                 value={m?.publishedProducts ?? 0}
-                hint={`${m?.totalProducts ?? 0} cadastrados no catálogo`}
-                icon={<Disc3 className="h-4 w-4" />}
+                hint={`${m?.totalProducts ?? 0} cadastrados`}
                 onClick={() => {
                   setPillar("store");
                   setStoreSub("catalog");
                 }}
               />
               <StatCard
-                label="Pedidos Concluídos"
-                value={m?.completedOrdersCount ?? 0}
-                hint={`${m?.pendingOrdersCount ?? 0} pendentes`}
-                icon={<ShoppingBag className="h-4 w-4" />}
-                accent="bronze"
-                onClick={() => {
-                  setPillar("commercial");
-                  setCommercialSub("orders");
-                }}
-              />
-              <StatCard
-                label="Usuários Cadastrados"
+                label="Usuários"
                 value={m?.totalUsers ?? 0}
-                hint={`${m?.activeUsers ?? 0} ativos na plataforma`}
-                icon={<Users className="h-4 w-4" />}
+                hint={`${m?.completedOrdersCount ?? 0} vendas pagas`}
                 onClick={() => {
                   setPillar("system");
                   setSystemSub("users");
@@ -1262,11 +1210,11 @@ export function SuperAdminDashboard({ initialUser }: { initialUser: AuthUser }) 
               />
             </div>
 
-            {/* Visual Catalog Grid (Click any card to inspect on right panel!) */}
-            <div>
-              <div className="mb-4 flex items-center justify-between">
-                <h3 className="font-display text-base font-bold text-[#F5F5F5]">
-                  Beats &amp; Produtos Recentes
+            {/* Compact Mobile-First Product Rows */}
+            <div className="rounded-2xl border border-white/[0.07] bg-[#111113] p-4 sm:p-5">
+              <div className="mb-3 flex items-center justify-between">
+                <h3 className="text-xs font-semibold text-[#A1A1AA]">
+                  Produtos Recentes
                 </h3>
                 <button
                   type="button"
@@ -1274,64 +1222,56 @@ export function SuperAdminDashboard({ initialUser }: { initialUser: AuthUser }) 
                     setPillar("store");
                     setStoreSub("catalog");
                   }}
-                  className="font-mono text-[11px] text-signal hover:underline"
+                  className="text-xs text-[#71717A] hover:text-[#FAFAFA]"
                 >
-                  Ver catálogo completo →
+                  Ver todos →
                 </button>
               </div>
 
               {products.length === 0 ? (
                 <EmptyState
-                  title="Nenhum produto publicado ainda"
-                  description="Use o AI Beat Manager ou cadastre manualmente seu primeiro Beat ou Plugin."
+                  title="Nenhum produto publicado"
+                  description="Cadastre seu primeiro Beat ou Plugin."
                 />
               ) : (
-                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                  {products.slice(0, 6).map((p) => {
-                    const selected = selectedProductId === p.id;
-                    return (
-                      <button
-                        key={p.id}
-                        type="button"
-                        onClick={() => {
-                          setSelectedUserId(null);
-                          setSelectedProductId(p.id);
-                        }}
-                        className={`group overflow-hidden rounded-2xl border p-3 text-left transition-all ${
-                          selected
-                            ? "border-signal bg-[#202026]"
-                            : "border-white/[0.08] bg-[#19191E] hover:border-white/[0.18]"
-                        }`}
-                      >
-                        <div className="relative aspect-[16/10] w-full overflow-hidden rounded-xl bg-[#0B0B0C]">
+                <div className="divide-y divide-white/[0.06]">
+                  {products.slice(0, 6).map((p) => (
+                    <button
+                      key={p.id}
+                      type="button"
+                      onClick={() => {
+                        setSelectedUserId(null);
+                        setSelectedProductId(p.id);
+                      }}
+                      className="flex w-full items-center justify-between gap-3 py-2.5 text-left transition-colors hover:bg-white/[0.02]"
+                    >
+                      <div className="flex min-w-0 items-center gap-3">
+                        <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-lg bg-[#09090B]">
                           <Image
                             src={p.coverUrl || CURATED_PHOTOS.heroLedMono}
                             alt={p.title}
                             fill
-                            sizes="(max-width: 768px) 100vw, 33vw"
-                            className="object-cover transition-transform duration-300 group-hover:scale-105"
+                            sizes="40px"
+                            className="object-cover"
                           />
-                          <span className="absolute left-2.5 top-2.5 rounded-full bg-black/70 px-2.5 py-0.5 font-mono text-[9px] font-semibold text-[#F5F5F5] backdrop-blur-md">
-                            {p.type}
-                          </span>
                         </div>
-                        <div className="mt-3 px-1">
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="truncate font-display text-sm font-bold text-[#F5F5F5]">
-                              {p.title}
-                            </span>
-                            <span className="shrink-0 font-mono text-xs font-semibold text-signal">
-                              R$ {p.priceBrl}
-                            </span>
+                        <div className="min-w-0">
+                          <div className="truncate text-xs font-medium text-[#FAFAFA]">
+                            {p.title}
                           </div>
-                          <div className="mt-1 flex items-center justify-between text-[11px] text-[#71717A]">
-                            <span className="truncate">{p.category}</span>
-                            <span>{p.salesCount} vendas</span>
+                          <div className="text-[11px] text-[#71717A]">
+                            {p.type} • {p.category}
                           </div>
                         </div>
-                      </button>
-                    );
-                  })}
+                      </div>
+                      <div className="shrink-0 text-right font-sans tabular-nums">
+                        <div className="text-xs font-semibold text-[#FAFAFA]">
+                          R$ {p.priceBrl}
+                        </div>
+                        <div className="text-[10px] text-[#71717A]">{p.salesCount} vendas</div>
+                      </div>
+                    </button>
+                  ))}
                 </div>
               )}
             </div>
@@ -1396,40 +1336,35 @@ export function SuperAdminDashboard({ initialUser }: { initialUser: AuthUser }) 
               ]}
             />
 
-            {/* Sub A: Catálogo & Produtos */}
+            {/* Sub A: Catálogo & Produtos (Ultra-Clean Mobile-First List) */}
             {storeSub === "catalog" && (
-              <div className="space-y-5">
-                <SectionHeader
-                  breadcrumbs={["Loja", "Catálogo & Produtos"]}
-                  title="Produtos Digitais"
-                  description="Clique em qualquer produto para inspecionar, ou crie um novo produto passo a passo na janela guiada."
-                  actions={
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setProdWizardStep(0);
-                        setShowNewProduct(true);
-                      }}
-                      className="inline-flex items-center gap-2 rounded-full bg-signal px-5 py-2.5 text-xs font-semibold text-[#0B0B0C] hover:bg-signal-hover"
-                    >
-                      <Plus className="h-4 w-4" />
-                      Novo Produto
-                    </button>
-                  }
-                />
+              <div className="space-y-4">
+                <div className="flex items-center justify-between gap-2.5">
+                  <div className="relative flex-1 max-w-xs">
+                    <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#71717A]" />
+                    <input
+                      type="text"
+                      value={prodSearch}
+                      onChange={(e) => setProdSearch(e.target.value)}
+                      placeholder="Buscar produto..."
+                      className="w-full rounded-lg border border-white/[0.08] bg-[#111113] py-2 pl-9 pr-3 text-xs text-[#FAFAFA] outline-none focus:border-white/25"
+                    />
+                  </div>
 
-                <div className="relative max-w-sm">
-                  <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#71717A]" />
-                  <input
-                    type="text"
-                    value={prodSearch}
-                    onChange={(e) => setProdSearch(e.target.value)}
-                    placeholder="Filtrar catálogo por nome ou tipo..."
-                    className="w-full rounded-full border border-white/[0.08] bg-[#19191E] py-2 pl-10 pr-4 text-xs text-[#F5F5F5] outline-none focus:border-signal"
-                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setProdWizardStep(0);
+                      setShowNewProduct(true);
+                    }}
+                    className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-[#FAFAFA] px-3.5 py-2 text-xs font-semibold text-[#09090B] hover:bg-white"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    Novo Produto
+                  </button>
                 </div>
 
-                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                <div className="overflow-hidden rounded-2xl border border-white/[0.07] bg-[#111113] divide-y divide-white/[0.06]">
                   {filteredProducts.map((p) => {
                     const selected = selectedProductId === p.id;
                     return (
@@ -1439,58 +1374,69 @@ export function SuperAdminDashboard({ initialUser }: { initialUser: AuthUser }) 
                           setSelectedUserId(null);
                           setSelectedProductId(p.id);
                         }}
-                        className={`cursor-pointer overflow-hidden rounded-2xl border p-3.5 transition-all ${
-                          selected
-                            ? "border-signal bg-[#202026]"
-                            : "border-white/[0.08] bg-[#19191E] hover:border-white/[0.16]"
+                        className={`flex cursor-pointer items-center justify-between gap-3 px-4 py-3 transition-colors ${
+                          selected ? "bg-[#1A1A1D]" : "hover:bg-white/[0.02]"
                         }`}
                       >
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="rounded-full bg-[#121215] px-2.5 py-0.5 font-mono text-[10px] text-signal">
-                            {p.type}
-                          </span>
-                          <StatusBadge
-                            status={p.published ? "success" : "neutral"}
-                            label={p.published ? "Publicado" : "Oculto"}
-                          />
-                        </div>
-                        <h3 className="mt-3 truncate font-display text-base font-bold text-[#F5F5F5]">
-                          {p.title}
-                        </h3>
-                        <p className="mt-0.5 text-xs text-[#71717A]">
-                          {p.category} {p.bpm ? `• ${p.bpm} BPM` : ""}
-                        </p>
-
-                        <div className="mt-4 flex items-center justify-between border-t border-white/[0.06] pt-3">
-                          <span className="font-mono text-sm font-bold text-[#F5F5F5]">
-                            R$ {p.priceBrl}{" "}
-                            <span className="text-[11px] font-normal text-[#71717A]">
-                              / ${p.priceUsd}
-                            </span>
-                          </span>
-                          <div className="flex items-center gap-1.5">
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                handleToggleProductPublished(p);
-                              }}
-                              className="rounded-full border border-white/[0.1] bg-[#121215] px-3 py-1 text-[11px] text-[#A1A1AA] hover:text-[#F5F5F5]"
-                            >
-                              {p.published ? "Ocultar" : "Publicar"}
-                            </button>
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                askDeleteProduct(p);
-                              }}
-                              className="rounded-full border border-red-500/25 bg-red-500/10 p-1.5 text-red-300 hover:bg-red-500/20"
-                              aria-label={`Excluir ${p.title}`}
-                            >
-                              <Trash2 className="h-3.5 w-3.5" />
-                            </button>
+                        <div className="flex min-w-0 items-center gap-3">
+                          <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-lg bg-[#09090B]">
+                            <Image
+                              src={p.coverUrl || CURATED_PHOTOS.heroLedMono}
+                              alt={p.title}
+                              fill
+                              sizes="40px"
+                              className="object-cover"
+                            />
                           </div>
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-2">
+                              <span
+                                className={`h-1.5 w-1.5 shrink-0 rounded-full ${
+                                  p.published ? "bg-emerald-400" : "bg-[#52525B]"
+                                }`}
+                                title={p.published ? "Publicado" : "Oculto"}
+                              />
+                              <span className="truncate font-sans text-xs font-semibold text-[#FAFAFA]">
+                                {p.title}
+                              </span>
+                            </div>
+                            <div className="mt-0.5 truncate text-[11px] text-[#71717A]">
+                              {p.type} • {p.category} {p.bpm ? `• ${p.bpm} BPM` : ""}
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+                          <div className="text-right font-sans tabular-nums">
+                            <div className="text-xs font-semibold text-[#FAFAFA]">
+                              R$ {p.priceBrl}
+                            </div>
+                            <div className="hidden text-[10px] text-[#71717A] sm:block">
+                              US$ {p.priceUsd}
+                            </div>
+                          </div>
+
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleToggleProductPublished(p);
+                            }}
+                            className="rounded-lg border border-white/[0.08] bg-[#18181B] px-2.5 py-1 text-[11px] text-[#A1A1AA] hover:text-[#FAFAFA]"
+                          >
+                            {p.published ? "Ocultar" : "Publicar"}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              askDeleteProduct(p);
+                            }}
+                            className="rounded-lg p-1.5 text-[#71717A] hover:bg-red-500/10 hover:text-red-400"
+                            aria-label={`Excluir ${p.title}`}
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
                         </div>
                       </div>
                     );
@@ -1629,17 +1575,17 @@ export function SuperAdminDashboard({ initialUser }: { initialUser: AuthUser }) 
               items={[
                 {
                   id: "finance",
-                  label: "Financeiro, Saldo & Crypto",
+                  label: "Pagamentos & Gateways",
                   icon: <Wallet className="h-3.5 w-3.5" />,
                 },
                 {
                   id: "orders",
-                  label: "Pedidos & Vendas",
+                  label: "Pedidos",
                   icon: <ShoppingBag className="h-3.5 w-3.5" />,
                   badge: overview?.recentOrders.length ?? 0,
                 },
                 { id: "mix-master", label: "Mix & Master", icon: <Sliders className="h-3.5 w-3.5" /> },
-                { id: "schedule", label: "Agenda de Estúdio", icon: <Calendar className="h-3.5 w-3.5" /> },
+                { id: "schedule", label: "Agenda", icon: <Calendar className="h-3.5 w-3.5" /> },
               ]}
             />
 

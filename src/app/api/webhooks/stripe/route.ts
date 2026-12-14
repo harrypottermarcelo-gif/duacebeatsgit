@@ -1,9 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getClientIp } from "@/server/auth";
-import { finalizeOrderAsPaid, verifyStripeWebhookSignature } from "@/server/payments";
+import {
+  finalizeOrderAsPaid,
+  resolvePaymentGatewaySecrets,
+  verifyStripeWebhookSignature,
+} from "@/server/payments";
 
 export async function POST(req: NextRequest) {
-  const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
+  const { stripeWebhookSecret: webhookSecret } = await resolvePaymentGatewaySecrets();
   if (!webhookSecret) {
     return NextResponse.json(
       { error: "Stripe webhook não configurado no servidor (STRIPE_WEBHOOK_SECRET)." },

@@ -1,54 +1,61 @@
 "use client";
 
 import React from "react";
-import { AlertCircle, CheckCircle2, ChevronRight, Inbox, Loader2, X } from "lucide-react";
+import { AlertCircle, CheckCircle2, Inbox, Loader2, X } from "lucide-react";
 
-export interface PillTab {
+export interface PillItem {
   id: string;
   label: string;
   icon?: React.ReactNode;
-  badge?: string | number;
+  badge?: number | string;
 }
 
+/**
+ * Clean minimalist tab navigation (Linear / Radix pure-black underline + subtle pill)
+ */
 export function PillNavigation({
   items,
   activeId,
   onChange,
+  className = "",
 }: {
-  items: PillTab[];
+  items: PillItem[];
   activeId: string;
   onChange: (id: string) => void;
+  className?: string;
 }) {
   return (
     <div
       role="tablist"
-      className="inline-flex max-w-full flex-wrap items-center gap-1 rounded-2xl border border-white/[0.08] bg-[#121215] p-1"
+      className={`flex items-center gap-1 overflow-x-auto border-b border-white/[0.07] pb-2 ${className}`}
     >
       {items.map((item) => {
         const active = item.id === activeId;
         return (
           <button
             key={item.id}
-            type="button"
             role="tab"
             aria-selected={active}
+            type="button"
             onClick={() => onChange(item.id)}
-            className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal ${
+            className={`relative inline-flex shrink-0 items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/30 ${
               active
-                ? "bg-[#202026] text-[#F5F5F5] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]"
-                : "text-[#A1A1AA] hover:text-[#F5F5F5]"
+                ? "bg-[#1A1A1D] text-[#FAFAFA]"
+                : "text-[#71717A] hover:bg-white/[0.03] hover:text-[#D4D4D8]"
             }`}
           >
             {item.icon && (
-              <span className={active ? "text-signal" : "text-[#71717A]"}>{item.icon}</span>
+              <span className={active ? "text-[#FAFAFA]" : "text-[#71717A]"}>
+                {item.icon}
+              </span>
             )}
             <span>{item.label}</span>
             {item.badge !== undefined && (
               <span
-                className={`rounded-full px-1.5 py-0.5 font-mono text-[10px] ${
+                className={`rounded-md px-1.5 py-0.5 font-mono text-[10px] tabular-nums ${
                   active
-                    ? "bg-signal/15 text-signal"
-                    : "bg-white/[0.05] text-[#71717A]"
+                    ? "bg-white/[0.1] text-[#FAFAFA]"
+                    : "bg-white/[0.04] text-[#71717A]"
                 }`}
               >
                 {item.badge}
@@ -61,6 +68,10 @@ export function PillNavigation({
   );
 }
 
+/**
+ * Ultra-clean monochrome KPI StatCard matching the pure-black reference aesthetic
+ * Uses crisp Inter tabular-nums (never stretched wide display fonts on numbers)
+ */
 export function StatCard({
   label,
   value,
@@ -73,74 +84,63 @@ export function StatCard({
   value: string | number;
   hint?: string;
   icon?: React.ReactNode;
-  accent?: "default" | "signal" | "bronze" | "emerald";
+  accent?: "default" | "signal" | "emerald" | "bronze";
   onClick?: () => void;
 }) {
-  const valueColor =
-    accent === "signal"
-      ? "text-signal"
-      : accent === "bronze"
-        ? "text-bronze-soft"
-        : accent === "emerald"
-          ? "text-emerald-400"
-          : "text-[#F5F5F5]";
+  const hintColor = {
+    default: "text-[#71717A]",
+    signal: "text-signal",
+    emerald: "text-emerald-400",
+    bronze: "text-[#A1A1AA]",
+  }[accent];
 
-  const Comp = onClick ? "button" : "div";
-
+  const Tag = onClick ? "button" : "div";
   return (
-    <Comp
+    <Tag
       type={onClick ? "button" : undefined}
       onClick={onClick}
-      className={`group flex flex-col justify-between rounded-2xl border border-white/[0.08] bg-[#19191E] p-5 text-left transition-all ${
+      className={`group flex flex-col justify-between rounded-2xl border border-white/[0.07] bg-[#111113] p-4 text-left transition-colors sm:p-5 ${
         onClick
-          ? "cursor-pointer hover:border-white/[0.16] hover:bg-[#202026] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal"
+          ? "cursor-pointer hover:border-white/[0.14] hover:bg-[#141417] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/30"
           : ""
       }`}
     >
       <div className="flex items-center justify-between gap-2">
         <span className="text-xs font-medium text-[#A1A1AA]">{label}</span>
-        {icon && (
-          <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#121215] text-[#71717A] transition-colors group-hover:text-signal">
-            {icon}
-          </span>
-        )}
+        {icon && <span className="text-[#52525B]">{icon}</span>}
       </div>
-      <div className={`mt-3 font-display text-2xl font-bold tracking-tight sm:text-3xl ${valueColor}`}>
-        {value}
+      <div className="mt-3 flex flex-wrap items-baseline gap-2">
+        <span className="font-sans text-2xl font-semibold tracking-tight text-[#FAFAFA] tabular-nums">
+          {value}
+        </span>
       </div>
-      {hint && <div className="mt-1.5 text-[11px] text-[#71717A]">{hint}</div>}
-    </Comp>
+      {hint && <p className={`mt-1.5 text-[11px] ${hintColor}`}>{hint}</p>}
+    </Tag>
   );
 }
 
+/**
+ * Compact Section Header (zero clutter, single line on desktop, stacked cleanly on mobile)
+ */
 export function SectionHeader({
-  breadcrumbs,
   title,
   description,
   actions,
 }: {
-  breadcrumbs?: string[];
   title: string;
   description?: string;
+  breadcrumbs?: string[];
   actions?: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-      <div>
-        {breadcrumbs && breadcrumbs.length > 0 && (
-          <div className="mb-1.5 flex items-center gap-1.5 text-[11px] font-medium text-[#71717A]">
-            {breadcrumbs.map((b, i) => (
-              <React.Fragment key={`${b}-${i}`}>
-                {i > 0 && <ChevronRight className="h-3 w-3 opacity-60" />}
-                <span className={i === breadcrumbs.length - 1 ? "text-[#A1A1AA]" : ""}>{b}</span>
-              </React.Fragment>
-            ))}
-          </div>
-        )}
-        <h2 className="font-display text-2xl font-bold tracking-tight text-[#F5F5F5]">
+    <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+      <div className="min-w-0">
+        <h2 className="font-sans text-base font-semibold tracking-tight text-[#FAFAFA]">
           {title}
         </h2>
-        {description && <p className="mt-1 text-sm text-[#A1A1AA]">{description}</p>}
+        {description && (
+          <p className="mt-0.5 text-xs text-[#71717A]">{description}</p>
+        )}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </div>
@@ -159,21 +159,21 @@ export function EmptyState({
   action?: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-white/[0.1] bg-[#121215]/70 px-6 py-12 text-center">
-      <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-white/[0.08] bg-[#19191E] text-[#71717A]">
-        {icon || <Inbox className="h-5 w-5" />}
+    <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-white/[0.08] bg-[#0D0D0F] px-5 py-10 text-center">
+      <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/[0.07] bg-[#141416] text-[#71717A]">
+        {icon || <Inbox className="h-4 w-4" />}
       </div>
-      <h3 className="mt-4 text-sm font-semibold text-[#F5F5F5]">{title}</h3>
-      <p className="mt-1 max-w-md text-xs leading-relaxed text-[#A1A1AA]">{description}</p>
-      {action && <div className="mt-5">{action}</div>}
+      <h3 className="mt-3 text-sm font-medium text-[#FAFAFA]">{title}</h3>
+      <p className="mt-1 max-w-sm text-xs text-[#71717A]">{description}</p>
+      {action && <div className="mt-4">{action}</div>}
     </div>
   );
 }
 
 export function LoadingState({ label = "Carregando..." }: { label?: string }) {
   return (
-    <div className="flex items-center justify-center gap-2.5 rounded-2xl border border-white/[0.08] bg-[#19191E] p-12 text-xs text-[#A1A1AA]">
-      <Loader2 className="h-4 w-4 animate-spin text-signal" />
+    <div className="flex items-center justify-center gap-2.5 rounded-2xl border border-white/[0.07] bg-[#111113] p-10 text-xs text-[#A1A1AA]">
+      <Loader2 className="h-4 w-4 animate-spin text-[#FAFAFA]" />
       <span>{label}</span>
     </div>
   );
@@ -187,15 +187,15 @@ export function StatusBadge({
   label: string;
 }) {
   const styles = {
-    success: "border-emerald-500/25 bg-emerald-500/10 text-emerald-300",
-    warning: "border-amber-500/25 bg-amber-500/10 text-amber-300",
-    danger: "border-red-500/25 bg-red-500/10 text-red-300",
-    signal: "border-signal/30 bg-signal/15 text-signal",
-    neutral: "border-white/[0.1] bg-white/[0.04] text-[#A1A1AA]",
+    success: "bg-emerald-500/12 text-emerald-400",
+    warning: "bg-amber-500/12 text-amber-300",
+    danger: "bg-red-500/12 text-red-400",
+    signal: "bg-signal/15 text-signal",
+    neutral: "bg-white/[0.06] text-[#A1A1AA]",
   };
   return (
     <span
-      className={`inline-flex items-center rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase ${styles[status]}`}
+      className={`inline-flex items-center rounded-md px-2 py-0.5 font-sans text-[11px] font-medium ${styles[status]}`}
     >
       {label}
     </span>
@@ -214,13 +214,13 @@ export function ToastBanner({
     <div
       role="status"
       aria-live="polite"
-      className={`flex items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-xs font-medium ${
+      className={`flex items-center justify-between gap-3 rounded-xl border px-4 py-3 text-xs font-medium ${
         toast.ok
-          ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-200"
-          : "border-red-500/30 bg-red-500/10 text-red-200"
+          ? "border-emerald-500/25 bg-emerald-500/10 text-emerald-200"
+          : "border-red-500/25 bg-red-500/10 text-red-200"
       }`}
     >
-      <div className="flex items-center gap-2.5">
+      <div className="flex items-center gap-2">
         {toast.ok ? (
           <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />
         ) : (
@@ -247,47 +247,55 @@ export function ConfirmDialog({
   title,
   description,
   confirmLabel = "Confirmar",
+  cancelLabel = "Cancelar",
   danger = false,
-  onCancel,
   onConfirm,
+  onCancel,
 }: {
   open: boolean;
   title: string;
   description: string;
   confirmLabel?: string;
+  cancelLabel?: string;
   danger?: boolean;
-  onCancel: () => void;
   onConfirm: () => void;
+  onCancel: () => void;
 }) {
   if (!open) return null;
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+      role="alertdialog"
+      aria-modal="true"
+      aria-labelledby="confirm-dialog-title"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
       onClick={onCancel}
     >
       <div
-        role="alertdialog"
-        aria-modal="true"
-        className="w-full max-w-md rounded-3xl border border-white/[0.1] bg-[#19191E] p-6 shadow-2xl"
         onClick={(e) => e.stopPropagation()}
+        className="w-full max-w-md rounded-2xl border border-white/[0.1] bg-[#141416] p-6 shadow-2xl"
       >
-        <h3 className="font-display text-lg font-bold text-[#F5F5F5]">{title}</h3>
+        <h3
+          id="confirm-dialog-title"
+          className="font-sans text-base font-semibold text-[#FAFAFA]"
+        >
+          {title}
+        </h3>
         <p className="mt-2 text-xs leading-relaxed text-[#A1A1AA]">{description}</p>
-        <div className="mt-6 flex items-center justify-end gap-2.5">
+        <div className="mt-6 flex items-center justify-end gap-2">
           <button
             type="button"
             onClick={onCancel}
-            className="rounded-full border border-white/[0.12] bg-[#121215] px-4 py-2 text-xs font-medium text-[#A1A1AA] hover:text-[#F5F5F5]"
+            className="rounded-lg border border-white/[0.1] bg-[#1A1A1D] px-4 py-2 text-xs font-medium text-[#A1A1AA] hover:text-[#FAFAFA]"
           >
-            Cancelar
+            {cancelLabel}
           </button>
           <button
             type="button"
             onClick={onConfirm}
-            className={`rounded-full px-5 py-2 text-xs font-semibold ${
+            className={`rounded-lg px-4 py-2 text-xs font-semibold ${
               danger
                 ? "bg-red-500 text-white hover:bg-red-600"
-                : "bg-signal text-[#0B0B0C] hover:bg-signal-hover"
+                : "bg-[#FAFAFA] text-[#09090B] hover:bg-white"
             }`}
           >
             {confirmLabel}
@@ -297,4 +305,3 @@ export function ConfirmDialog({
     </div>
   );
 }
-

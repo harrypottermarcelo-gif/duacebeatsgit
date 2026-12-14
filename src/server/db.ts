@@ -428,6 +428,33 @@ export interface DbWithdrawalRequest {
   completedAt: string | null;
 }
 
+export interface DbPaymentGatewaysConfig {
+  mercadoPago: {
+    enabled: boolean;
+    encryptedAccessToken: string | null;
+    encryptedWebhookSecret: string | null;
+    accountLabel: string;
+    updatedAt: string | null;
+  };
+  stripe: {
+    enabled: boolean;
+    encryptedSecretKey: string | null;
+    encryptedWebhookSecret: string | null;
+    accountLabel: string;
+    updatedAt: string | null;
+  };
+  crypto: {
+    enabled: boolean;
+    provider: "NOWPAYMENTS" | "COINBASE_COMMERCE" | "DIRECT_WALLET";
+    encryptedApiKey: string | null;
+    payoutAsset: CryptoAsset;
+    payoutNetwork: CryptoNetwork;
+    walletAddress: string;
+    accountLabel: string;
+    updatedAt: string | null;
+  };
+}
+
 export interface DbFinanceSettings {
   usdToBrlRate: number;
   usdtToBrlRate: number;
@@ -457,6 +484,7 @@ export interface DuaceDatabase {
   payoutAccounts: DbPayoutAccount[];
   withdrawals: DbWithdrawalRequest[];
   financeSettings: DbFinanceSettings;
+  paymentGateways: DbPaymentGatewaysConfig;
   coupons: DbCoupon[];
   banners: DbBanner[];
   auditLogs: DbAuditLog[];
@@ -497,6 +525,35 @@ const DEFAULT_FINANCE_SETTINGS: DbFinanceSettings = {
   minWithdrawalUsd: 20,
   updatedAt: new Date().toISOString(),
 };
+
+function buildDefaultPaymentGateways(): DbPaymentGatewaysConfig {
+  return {
+    mercadoPago: {
+      enabled: false,
+      encryptedAccessToken: null,
+      encryptedWebhookSecret: null,
+      accountLabel: "",
+      updatedAt: null,
+    },
+    stripe: {
+      enabled: false,
+      encryptedSecretKey: null,
+      encryptedWebhookSecret: null,
+      accountLabel: "",
+      updatedAt: null,
+    },
+    crypto: {
+      enabled: false,
+      provider: "NOWPAYMENTS",
+      encryptedApiKey: null,
+      payoutAsset: "USDT",
+      payoutNetwork: "TRC-20",
+      walletAddress: "",
+      accountLabel: "",
+      updatedAt: null,
+    },
+  };
+}
 
 function buildDefaultSocialConnections(now: string): DbSocialConnection[] {
   return [
@@ -645,6 +702,7 @@ function buildInitialDatabase(): DuaceDatabase {
     payoutAccounts: [],
     withdrawals: [],
     financeSettings: { ...DEFAULT_FINANCE_SETTINGS, updatedAt: now },
+    paymentGateways: buildDefaultPaymentGateways(),
     coupons: [],
     banners: [
       {
@@ -746,6 +804,10 @@ export async function readDb(): Promise<DuaceDatabase> {
       parsed.financeSettings = { ...DEFAULT_FINANCE_SETTINGS, updatedAt: new Date().toISOString() };
       dirty = true;
     }
+    if (!parsed.paymentGateways) {
+      parsed.paymentGateways = buildDefaultPaymentGateways();
+      dirty = true;
+    }
     if (dirty) {
       await persistDbUnlocked(parsed);
     }
@@ -814,6 +876,9 @@ async function readDbNoWait(): Promise<DuaceDatabase> {
     }
     if (!parsed.financeSettings) {
       parsed.financeSettings = { ...DEFAULT_FINANCE_SETTINGS, updatedAt: new Date().toISOString() };
+    }
+    if (!parsed.paymentGateways) {
+      parsed.paymentGateways = buildDefaultPaymentGateways();
     }
     return parsed;
   } catch {

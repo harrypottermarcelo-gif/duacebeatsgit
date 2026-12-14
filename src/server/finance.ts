@@ -464,20 +464,28 @@ export function computeRevenueAnalytics(db: DuaceDatabase, monthParam?: string |
     }
   }
 
-  if (!gateways.mercadoPagoConfigured || !gateways.stripeConfigured) {
-    insights.push({
-      id: "ins-gateways",
-      tone: "opportunity",
-      title: "Ative ambos os gateways para maximizar vendas",
-      detail: `Mercado Pago (PIX/Cartão BR): ${gateways.mercadoPagoConfigured ? "Conectado" : "Pendente"} • Stripe (Cartão Internacional/USD): ${gateways.stripeConfigured ? "Conectado" : "Pendente"}.`,
-    });
-  }
-
+  const mpActive =
+    gateways.mercadoPagoConfigured ||
+    Boolean(db.paymentGateways?.mercadoPago.enabled && db.paymentGateways?.mercadoPago.encryptedAccessToken);
+  const stripeActive =
+    gateways.stripeConfigured ||
+    Boolean(db.paymentGateways?.stripe.enabled && db.paymentGateways?.stripe.encryptedSecretKey);
   const cryptoPayoutConfigured = Boolean(
     process.env.CRYPTO_PAYOUT_API_KEY ||
       process.env.NOWPAYMENTS_API_KEY ||
-      process.env.COINBASE_COMMERCE_API_KEY
+      process.env.COINBASE_COMMERCE_API_KEY ||
+      (db.paymentGateways?.crypto.enabled &&
+        (db.paymentGateways?.crypto.encryptedApiKey || db.paymentGateways?.crypto.walletAddress))
   );
+
+  if (!mpActive || !stripeActive) {
+    insights.push({
+      id: "ins-gateways",
+      tone: "opportunity",
+      title: "Conecte seus gateways de recebimento direto",
+      detail: `Mercado Pago (PIX/Cartão BR): ${mpActive ? "Conectado" : "Pendente"} • Stripe (Internacional/USD): ${stripeActive ? "Conectado" : "Pendente"}.`,
+    });
+  }
 
   return {
     selectedMonth,
@@ -503,8 +511,8 @@ export function computeRevenueAnalytics(db: DuaceDatabase, monthParam?: string |
     topLicenses,
     insights,
     integrations: {
-      mercadoPagoConfigured: gateways.mercadoPagoConfigured,
-      stripeConfigured: gateways.stripeConfigured,
+      mercadoPagoConfigured: mpActive,
+      stripeConfigured: stripeActive,
       cryptoPayoutConfigured,
       requiredEnvForLivePayouts: [
         "MERCADO_PAGO_ACCESS_TOKEN",

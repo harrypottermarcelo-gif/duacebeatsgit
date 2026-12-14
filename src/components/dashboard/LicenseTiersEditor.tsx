@@ -22,7 +22,7 @@ import {
 import type { StoreLicenseTier } from "@/data/store";
 import { useStore } from "@/lib/store-context";
 import { AnimatedWindowModal, WizardStep } from "@/components/dashboard/ui/AnimatedWindowModal";
-import { LoadingState, SectionHeader, StatusBadge } from "@/components/dashboard/ui/DashboardPrimitives";
+import { LoadingState, StatusBadge } from "@/components/dashboard/ui/DashboardPrimitives";
 
 const WIZARD_STEPS: WizardStep[] = [
   { id: "identity", label: "Preços & Nome" },
@@ -191,19 +191,13 @@ export function LicenseTiersEditor() {
   }
 
   return (
-    <div className="space-y-6">
-      <SectionHeader
-        breadcrumbs={["Loja", "Licenças & Contratos PDF"]}
-        title="Modalidades de Licenciamento"
-        description="Escolha qualquer contrato abaixo para configurar passo a passo em uma janela guiada. As alterações refletem ao vivo na loja e no PDF jurídico."
-      />
-
+    <div className="space-y-4">
       {statusMsg && (
         <div
-          className={`flex items-center gap-2.5 rounded-2xl border px-4 py-3 text-xs font-medium ${
+          className={`flex items-center gap-2 rounded-xl border px-3.5 py-2.5 text-xs font-medium ${
             statusMsg.ok
-              ? "border-emerald-500/35 bg-emerald-500/12 text-emerald-200"
-              : "border-red-500/35 bg-red-500/12 text-red-200"
+              ? "border-emerald-500/25 bg-emerald-500/10 text-emerald-200"
+              : "border-red-500/25 bg-red-500/10 text-red-200"
           }`}
         >
           {statusMsg.ok ? (
@@ -215,113 +209,66 @@ export function LicenseTiersEditor() {
         </div>
       )}
 
-      {/* Clean Scannable Summary Cards — zero inline input overload */}
-      <div className="grid gap-4 md:grid-cols-2">
-        {tiers.map((tier) => {
-          const isExclusive = tier.code === "EXCLUSIVE";
-          return (
-            <div
-              key={tier.code}
-              className={`group flex flex-col justify-between rounded-3xl border p-6 transition-all ${
-                isExclusive
-                  ? "border-signal/35 bg-gradient-to-br from-[#19191E] via-[#19191E] to-signal/[0.06]"
-                  : "border-white/[0.08] bg-[#19191E] hover:border-white/[0.16]"
-              }`}
-            >
-              <div>
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <StatusBadge
-                        status={isExclusive ? "signal" : "neutral"}
-                        label={tier.code}
-                      />
-                      {tier.radioAllowed && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 font-mono text-[10px] text-emerald-300">
-                          <Radio className="h-3 w-3" /> Rádio
-                        </span>
-                      )}
-                    </div>
-                    <h3 className="mt-2.5 font-display text-xl font-bold text-[#F5F5F5]">
+      {/* Clean Pure-Black Mobile-First License Cards */}
+      <div className="grid gap-3 sm:grid-cols-2">
+        {tiers.map((tier) => (
+          <div
+            key={tier.code}
+            className="flex flex-col justify-between rounded-2xl border border-white/[0.07] bg-[#111113] p-4 transition-colors hover:border-white/[0.14]"
+          >
+            <div>
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <div className="flex items-center gap-2">
+                    <h3 className="font-sans text-sm font-semibold text-[#FAFAFA]">
                       {tier.namePt}
                     </h3>
-                    <p className="text-xs text-[#71717A]">{tier.nameEn}</p>
+                    <StatusBadge
+                      status={tier.code === "EXCLUSIVE" ? "signal" : "neutral"}
+                      label={tier.code}
+                    />
                   </div>
-
-                  <div className="text-right font-mono">
-                    <div className="text-lg font-bold text-[#F5F5F5]">
-                      R$ {tier.priceBrl}
-                    </div>
-                    <div className="text-xs text-bronze-soft">
-                      US$ {tier.priceUsd}
-                    </div>
-                  </div>
+                  <p className="mt-1 text-[11px] text-[#71717A]">
+                    {tier.formats.join(" • ")}
+                  </p>
                 </div>
 
-                {/* Included Formats */}
-                <div className="mt-4 flex flex-wrap gap-1.5">
-                  {tier.formats.map((fmt) => (
-                    <span
-                      key={fmt}
-                      className="rounded-full border border-white/[0.08] bg-[#121215] px-2.5 py-1 font-mono text-[10px] text-[#A1A1AA]"
-                    >
-                      {fmt}
-                    </span>
-                  ))}
-                </div>
-
-                {/* Key Limits Summary */}
-                <div className="mt-4 grid grid-cols-3 gap-2 rounded-2xl border border-white/[0.06] bg-[#121215] p-3 text-[11px]">
-                  <div>
-                    <div className="font-mono text-[9px] text-[#71717A] uppercase">
-                      Streams
-                    </div>
-                    <div className="mt-0.5 truncate font-medium text-[#F5F5F5]">
-                      {tier.streamLimitPt}
-                    </div>
+                <div className="shrink-0 text-right font-sans tabular-nums">
+                  <div className="text-base font-semibold text-[#FAFAFA]">
+                    R$ {tier.priceBrl}
                   </div>
-                  <div>
-                    <div className="font-mono text-[9px] text-[#71717A] uppercase">
-                      Vendas
-                    </div>
-                    <div className="mt-0.5 truncate font-medium text-[#F5F5F5]">
-                      {tier.salesLimitPt}
-                    </div>
-                  </div>
-                  <div>
-                    <div className="font-mono text-[9px] text-[#71717A] uppercase">
-                      Clipes
-                    </div>
-                    <div className="mt-0.5 truncate font-medium text-[#F5F5F5]">
-                      {tier.musicVideoLimitPt}
-                    </div>
-                  </div>
+                  <div className="text-[11px] text-[#71717A]">US$ {tier.priceUsd}</div>
                 </div>
               </div>
 
-              {/* Clean Actions */}
-              <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-white/[0.06] pt-4">
-                <button
-                  type="button"
-                  onClick={() => openWizard(tier)}
-                  className="inline-flex flex-1 items-center justify-center gap-2 rounded-full bg-signal px-4 py-2.5 text-xs font-semibold text-[#0B0B0C] transition-colors hover:bg-signal-hover"
-                >
-                  <Sliders className="h-3.5 w-3.5" />
-                  Configurar Passo a Passo
-                </button>
-                <a
-                  href={`/api/contracts/preview?beatSlug=obsidian-pulse&tier=${tier.code}&lang=pt&currency=BRL`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.1] bg-[#121215] px-4 py-2.5 text-xs font-medium text-[#F5F5F5] hover:border-white/25"
-                >
-                  <FileText className="h-3.5 w-3.5 text-bronze-soft" />
-                  Ver PDF
-                </a>
+              <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 border-t border-white/[0.06] pt-3 text-[11px] text-[#A1A1AA]">
+                <span>Streams: {tier.streamLimitPt}</span>
+                <span>Clipes: {tier.musicVideoLimitPt}</span>
+                {tier.radioAllowed && <span className="text-emerald-400">Rádio OK</span>}
               </div>
             </div>
-          );
-        })}
+
+            <div className="mt-4 flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => openWizard(tier)}
+                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-[#FAFAFA] px-3.5 py-2 text-xs font-semibold text-[#09090B] hover:bg-white"
+              >
+                <Sliders className="h-3.5 w-3.5" />
+                Configurar
+              </button>
+              <a
+                href={`/api/contracts/preview?beatSlug=obsidian-pulse&tier=${tier.code}&lang=pt&currency=BRL`}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-white/[0.08] bg-[#18181B] px-3 py-2 text-xs text-[#A1A1AA] hover:text-[#FAFAFA]"
+              >
+                <FileText className="h-3.5 w-3.5" />
+                PDF
+              </a>
+            </div>
+          </div>
+        ))}
       </div>
 
       {/* ==================== ANIMATED STEP-BY-STEP CONTRACT WIZARD WINDOW ==================== */}

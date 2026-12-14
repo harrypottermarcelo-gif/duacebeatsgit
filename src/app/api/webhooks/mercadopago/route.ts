@@ -1,10 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getClientIp } from "@/server/auth";
-import { finalizeOrderAsPaid, verifyMercadoPagoWebhookSignature } from "@/server/payments";
+import {
+  finalizeOrderAsPaid,
+  resolvePaymentGatewaySecrets,
+  verifyMercadoPagoWebhookSignature,
+} from "@/server/payments";
 
 export async function POST(req: NextRequest) {
-  const accessToken = process.env.MERCADO_PAGO_ACCESS_TOKEN;
-  const webhookSecret = process.env.MERCADO_PAGO_WEBHOOK_SECRET;
+  const { mpToken: accessToken, mpWebhookSecret: webhookSecret } =
+    await resolvePaymentGatewaySecrets();
 
   if (!accessToken || !webhookSecret) {
     return NextResponse.json(
