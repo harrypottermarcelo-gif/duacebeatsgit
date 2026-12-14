@@ -355,6 +355,87 @@ export interface DbPublicationJob {
   updatedAt: string;
 }
 
+export type PayoutAccountType = "PIX" | "BANK_TRANSFER" | "CRYPTO_WALLET";
+export type CryptoAsset = "USDT" | "USDC" | "BTC" | "ETH" | "SOL";
+export type CryptoNetwork =
+  | "TRC-20"
+  | "ERC-20"
+  | "POLYGON"
+  | "ARBITRUM"
+  | "BASE"
+  | "SOLANA"
+  | "BITCOIN";
+
+export interface DbWalletLedgerEntry {
+  id: string;
+  type:
+    | "CREDIT_SALE"
+    | "DEBIT_REFUND"
+    | "DEBIT_WITHDRAWAL"
+    | "CREDIT_WITHDRAWAL_CANCELLED";
+  currency: "BRL" | "USD";
+  grossAmount: number;
+  feeAmount: number;
+  netAmount: number; // positive for credit, negative for debit
+  paymentMethod: string;
+  referenceId: string; // orderId or withdrawalId
+  referenceLabel: string;
+  description: string;
+  createdAt: string;
+}
+
+export interface DbPayoutAccount {
+  id: string;
+  type: PayoutAccountType;
+  label: string;
+  holderName: string;
+  // PIX fields
+  pixKeyType?: "CPF" | "CNPJ" | "EMAIL" | "PHONE" | "RANDOM";
+  pixKey?: string;
+  // Bank transfer fields
+  bankName?: string;
+  bankBranch?: string;
+  bankAccount?: string;
+  documentId?: string;
+  // Crypto wallet fields
+  cryptoAsset?: CryptoAsset;
+  cryptoNetwork?: CryptoNetwork;
+  walletAddress?: string;
+  isDefault: boolean;
+  createdAt: string;
+}
+
+export interface DbWithdrawalRequest {
+  id: string;
+  referenceCode: string;
+  currency: "BRL" | "USD";
+  amount: number;
+  destinationType: PayoutAccountType;
+  payoutAccountId: string;
+  destinationLabel: string;
+  destinationDetails: string;
+  cryptoAsset?: CryptoAsset | null;
+  cryptoNetwork?: CryptoNetwork | null;
+  estimatedCryptoAmount?: number | null;
+  conversionRateUsed?: number | null;
+  status: "PENDING_EXECUTION" | "PROCESSING" | "COMPLETED" | "CANCELLED";
+  executionMode: "MANUAL_SETTLEMENT_REQUIRED" | "GATEWAY_API";
+  txHashOrReceipt: string | null;
+  notes: string;
+  requestedById: string;
+  createdAt: string;
+  updatedAt: string;
+  completedAt: string | null;
+}
+
+export interface DbFinanceSettings {
+  usdToBrlRate: number;
+  usdtToBrlRate: number;
+  minWithdrawalBrl: number;
+  minWithdrawalUsd: number;
+  updatedAt: string;
+}
+
 export interface DuaceDatabase {
   version: number;
   users: DbUser[];
@@ -372,6 +453,10 @@ export interface DuaceDatabase {
   socialConnections: DbSocialConnection[];
   publishingRules: DbPublishingRules;
   publicationJobs: DbPublicationJob[];
+  walletLedger: DbWalletLedgerEntry[];
+  payoutAccounts: DbPayoutAccount[];
+  withdrawals: DbWithdrawalRequest[];
+  financeSettings: DbFinanceSettings;
   coupons: DbCoupon[];
   banners: DbBanner[];
   auditLogs: DbAuditLog[];
@@ -403,6 +488,14 @@ const DEFAULT_PUBLISHING_RULES: DbPublishingRules = {
   defaultYouTubeCategoryId: "10", // YouTube Music category
   defaultYouTubePlaylistId: "",
   allowScheduledPublishing: true,
+};
+
+const DEFAULT_FINANCE_SETTINGS: DbFinanceSettings = {
+  usdToBrlRate: 5.8,
+  usdtToBrlRate: 5.8,
+  minWithdrawalBrl: 50,
+  minWithdrawalUsd: 20,
+  updatedAt: new Date().toISOString(),
 };
 
 function buildDefaultSocialConnections(now: string): DbSocialConnection[] {
@@ -548,6 +641,10 @@ function buildInitialDatabase(): DuaceDatabase {
     socialConnections: buildDefaultSocialConnections(now),
     publishingRules: { ...DEFAULT_PUBLISHING_RULES },
     publicationJobs: [],
+    walletLedger: [],
+    payoutAccounts: [],
+    withdrawals: [],
+    financeSettings: { ...DEFAULT_FINANCE_SETTINGS, updatedAt: now },
     coupons: [],
     banners: [
       {
@@ -633,6 +730,22 @@ export async function readDb(): Promise<DuaceDatabase> {
       parsed.publicationJobs = [];
       dirty = true;
     }
+    if (!Array.isArray(parsed.walletLedger)) {
+      parsed.walletLedger = [];
+      dirty = true;
+    }
+    if (!Array.isArray(parsed.payoutAccounts)) {
+      parsed.payoutAccounts = [];
+      dirty = true;
+    }
+    if (!Array.isArray(parsed.withdrawals)) {
+      parsed.withdrawals = [];
+      dirty = true;
+    }
+    if (!parsed.financeSettings) {
+      parsed.financeSettings = { ...DEFAULT_FINANCE_SETTINGS, updatedAt: new Date().toISOString() };
+      dirty = true;
+    }
     if (dirty) {
       await persistDbUnlocked(parsed);
     }
@@ -689,6 +802,18 @@ async function readDbNoWait(): Promise<DuaceDatabase> {
     }
     if (!Array.isArray(parsed.publicationJobs)) {
       parsed.publicationJobs = [];
+    }
+    if (!Array.isArray(parsed.walletLedger)) {
+      parsed.walletLedger = [];
+    }
+    if (!Array.isArray(parsed.payoutAccounts)) {
+      parsed.payoutAccounts = [];
+    }
+    if (!Array.isArray(parsed.withdrawals)) {
+      parsed.withdrawals = [];
+    }
+    if (!parsed.financeSettings) {
+      parsed.financeSettings = { ...DEFAULT_FINANCE_SETTINGS, updatedAt: new Date().toISOString() };
     }
     return parsed;
   } catch {

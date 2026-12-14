@@ -4,9 +4,11 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import {
-  Activity,
+  ArrowLeft,
+  ArrowRight,
   ArrowUpRight,
   Calendar,
+  Check,
   Cpu,
   Disc3,
   DollarSign,
@@ -14,6 +16,8 @@ import {
   FileCheck2,
   Home,
   Megaphone,
+  Music2,
+  Package,
   Plus,
   Radio,
   Search,
@@ -24,17 +28,18 @@ import {
   Sliders,
   Sparkles,
   Store,
+  Ticket,
   Trash2,
   Upload,
   Users,
   Wallet,
-  X,
 } from "lucide-react";
 import {
   DashboardNotification,
   DashboardShell,
   DashboardTab,
 } from "@/components/dashboard/DashboardShell";
+import { AnimatedWindowModal, WizardStep } from "@/components/dashboard/ui/AnimatedWindowModal";
 import {
   ConfirmDialog,
   EmptyState,
@@ -49,6 +54,7 @@ import { LicenseTiersEditor } from "@/components/dashboard/LicenseTiersEditor";
 import { AdminServicesPanel } from "@/components/dashboard/AdminServicesPanel";
 import { AiBeatManagerPanel } from "@/components/dashboard/AiBeatManagerPanel";
 import { MultichannelPublishingPanel } from "@/components/dashboard/MultichannelPublishingPanel";
+import { FinanceWalletPanel } from "@/components/dashboard/FinanceWalletPanel";
 import { CURATED_PHOTOS } from "@/data/duace";
 import type { AuthUser } from "@/lib/auth-context";
 import {
@@ -62,8 +68,28 @@ import {
 type PillarId = "home" | "studio" | "store" | "commercial" | "system";
 type StudioSub = "ai-manager" | "publishing" | "ai-costs";
 type StoreSub = "catalog" | "licenses" | "marketing";
-type CommercialSub = "orders" | "mix-master" | "schedule";
+type CommercialSub = "finance" | "orders" | "mix-master" | "schedule";
 type SystemSub = "users" | "audit";
+
+const PRODUCT_WIZARD_STEPS: WizardStep[] = [
+  { id: "identity", label: "Tipo & Identidade" },
+  { id: "pricing", label: "Preços & Descrição" },
+  { id: "media", label: "Mídia & Publicação" },
+];
+
+const USER_WIZARD_STEPS: WizardStep[] = [
+  { id: "account", label: "Dados de Acesso" },
+  { id: "role", label: "Nível RBAC" },
+];
+
+const PRODUCT_TYPE_CARDS = [
+  { id: "BEAT", label: "Beat", desc: "Instrumental com licenças" },
+  { id: "INSTRUMENTAL", label: "Instrumental", desc: "Faixa exclusiva / trilha" },
+  { id: "PLUGIN", label: "Plugin VST/AU", desc: "Software de áudio + licença" },
+  { id: "SOUND_KIT", label: "Sound Kit", desc: "Drums, 808s & one-shots" },
+  { id: "SAMPLE_PACK", label: "Sample Pack", desc: "Loops & composições" },
+  { id: "PRESET", label: "Preset Bank", desc: "Timbres e presets de synth" },
+];
 
 interface OverviewData {
   metrics: {
@@ -165,7 +191,7 @@ export function SuperAdminDashboard({ initialUser }: { initialUser: AuthUser }) 
   const [pillar, setPillar] = useState<PillarId>("home");
   const [studioSub, setStudioSub] = useState<StudioSub>("ai-manager");
   const [storeSub, setStoreSub] = useState<StoreSub>("catalog");
-  const [commercialSub, setCommercialSub] = useState<CommercialSub>("orders");
+  const [commercialSub, setCommercialSub] = useState<CommercialSub>("finance");
   const [systemSub, setSystemSub] = useState<SystemSub>("users");
 
   const [overview, setOverview] = useState<OverviewData | null>(null);
@@ -194,6 +220,7 @@ export function SuperAdminDashboard({ initialUser }: { initialUser: AuthUser }) 
   const [userSearch, setUserSearch] = useState("");
   const [userRoleFilter, setUserRoleFilter] = useState("ALL");
   const [showNewUser, setShowNewUser] = useState(false);
+  const [userWizardStep, setUserWizardStep] = useState(0);
   const [newUserForm, setNewUserForm] = useState({
     fullName: "",
     email: "",
@@ -204,8 +231,9 @@ export function SuperAdminDashboard({ initialUser }: { initialUser: AuthUser }) 
   const [editRole, setEditRole] = useState<UserRole>("CLIENT");
   const [editPerms, setEditPerms] = useState<Permission[]>([]);
 
-  // Marketplace Product Form
+  // Marketplace Product Animated Wizard Modal
   const [showNewProduct, setShowNewProduct] = useState(false);
+  const [prodWizardStep, setProdWizardStep] = useState(0);
   const [prodSearch, setProdSearch] = useState("");
   const [prodForm, setProdForm] = useState({
     type: "BEAT",
@@ -226,7 +254,9 @@ export function SuperAdminDashboard({ initialUser }: { initialUser: AuthUser }) 
   const [uploadingCover, setUploadingCover] = useState(false);
   const [uploadingMaster, setUploadingMaster] = useState(false);
 
-  // Marketing Forms
+  // Marketing Animated Modals
+  const [showNewCoupon, setShowNewCoupon] = useState(false);
+  const [showNewBanner, setShowNewBanner] = useState(false);
   const [couponCode, setCouponCode] = useState("");
   const [couponType, setCouponType] = useState<"PERCENT" | "FIXED_BRL">("PERCENT");
   const [couponVal, setCouponVal] = useState("15");
@@ -479,6 +509,7 @@ export function SuperAdminDashboard({ initialUser }: { initialUser: AuthUser }) 
     if (!res.ok) return notify(false, data.error || "Erro ao criar cupom.");
     notify(true, `Cupom ${data.coupon.code} criado.`);
     setCouponCode("");
+    setShowNewCoupon(false);
     loadAll();
   };
 
@@ -498,6 +529,7 @@ export function SuperAdminDashboard({ initialUser }: { initialUser: AuthUser }) 
     notify(true, `Banner "${data.banner.title}" criado.`);
     setBannerTitle("");
     setBannerSubtitle("");
+    setShowNewBanner(false);
     loadAll();
   };
 
@@ -632,11 +664,23 @@ export function SuperAdminDashboard({ initialUser }: { initialUser: AuthUser }) 
         },
       },
       {
+        id: "nav-finance",
+        category: "Navegação & Ações",
+        title: "Financeiro, Saldo, Analytics & Saque Crypto/PIX",
+        subtitle: "Controlar saldo do mês, ver o que vende mais e sacar para PIX ou Crypto Wallet",
+        keywords: ["saldo", "saque", "crypto", "wallet", "usdt", "btc", "pix", "faturamento", "analytics", "financeiro", "extrato"],
+        icon: <Wallet className="h-4 w-4" />,
+        onSelect: () => {
+          setPillar("commercial");
+          setCommercialSub("finance");
+        },
+      },
+      {
         id: "nav-orders",
         category: "Navegação & Ações",
         title: "Pedidos, Vendas, CSV & Reembolsos",
         subtitle: "Acompanhar pagamentos e exportar relatórios",
-        keywords: ["pedido", "venda", "csv", "reembolso", "faturamento", "financeiro"],
+        keywords: ["pedido", "venda", "csv", "reembolso"],
         icon: <ShoppingBag className="h-4 w-4" />,
         onSelect: () => {
           setPillar("commercial");
@@ -1091,10 +1135,10 @@ export function SuperAdminDashboard({ initialUser }: { initialUser: AuthUser }) 
       summaryPill={{
         icon: <Wallet className="h-3.5 w-3.5" />,
         value: `R$ ${(m?.revenueBrl ?? 0).toLocaleString("pt-BR")}`,
-        label: "BRL",
+        label: "Saldo & Financeiro",
         onClick: () => {
           setPillar("commercial");
-          setCommercialSub("orders");
+          setCommercialSub("finance");
         },
       }}
       searchItems={searchItems}
@@ -1160,6 +1204,7 @@ export function SuperAdminDashboard({ initialUser }: { initialUser: AuthUser }) 
                       onClick={() => {
                         setPillar("store");
                         setStoreSub("catalog");
+                        setProdWizardStep(0);
                         setShowNewProduct(true);
                       }}
                       className="inline-flex items-center gap-2 rounded-full border border-white/[0.12] bg-[#121215] px-5 py-2.5 text-xs font-medium text-[#F5F5F5] hover:border-white/25"
@@ -1174,14 +1219,14 @@ export function SuperAdminDashboard({ initialUser }: { initialUser: AuthUser }) 
             {/* 4 Clean Real KPIs */}
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               <StatCard
-                label="Faturamento Total (BRL)"
+                label="Saldo & Faturamento (BRL)"
                 value={`R$ ${(m?.revenueBrl ?? 0).toLocaleString("pt-BR")}`}
-                hint={`USD $${(m?.revenueUsd ?? 0).toLocaleString("en-US")} • Mês: R$ ${(m?.monthRevenueBrl ?? 0).toLocaleString("pt-BR")}`}
+                hint={`USD $${(m?.revenueUsd ?? 0).toLocaleString("en-US")} • Clique para sacar & ver analytics`}
                 icon={<Wallet className="h-4 w-4" />}
                 accent="signal"
                 onClick={() => {
                   setPillar("commercial");
-                  setCommercialSub("orders");
+                  setCommercialSub("finance");
                 }}
               />
               <StatCard
@@ -1357,196 +1402,21 @@ export function SuperAdminDashboard({ initialUser }: { initialUser: AuthUser }) 
                 <SectionHeader
                   breadcrumbs={["Loja", "Catálogo & Produtos"]}
                   title="Produtos Digitais"
-                  description="Clique em qualquer produto para inspecionar, ocultar ou editar rapidamente."
+                  description="Clique em qualquer produto para inspecionar, ou crie um novo produto passo a passo na janela guiada."
                   actions={
                     <button
                       type="button"
-                      onClick={() => setShowNewProduct((v) => !v)}
+                      onClick={() => {
+                        setProdWizardStep(0);
+                        setShowNewProduct(true);
+                      }}
                       className="inline-flex items-center gap-2 rounded-full bg-signal px-5 py-2.5 text-xs font-semibold text-[#0B0B0C] hover:bg-signal-hover"
                     >
                       <Plus className="h-4 w-4" />
-                      {showNewProduct ? "Fechar Formulário" : "Novo Produto"}
+                      Novo Produto
                     </button>
                   }
                 />
-
-                {showNewProduct && (
-                  <form
-                    onSubmit={handleCreateProduct}
-                    className="rounded-3xl border border-white/[0.1] bg-[#19191E] p-6 space-y-4"
-                  >
-                    <div className="flex items-center justify-between">
-                      <h3 className="font-display text-base font-bold text-[#F5F5F5]">
-                        Cadastrar Beat, Plugin ou Kit Digital
-                      </h3>
-                      <button
-                        type="button"
-                        onClick={() => setShowNewProduct(false)}
-                        className="rounded-lg p-1 text-[#71717A] hover:text-[#F5F5F5]"
-                      >
-                        <X className="h-4 w-4" />
-                      </button>
-                    </div>
-
-                    <div className="grid gap-3 sm:grid-cols-3">
-                      <div>
-                        <label className="mb-1 block text-[11px] text-[#A1A1AA]">Tipo</label>
-                        <select
-                          value={prodForm.type}
-                          onChange={(e) => setProdForm({ ...prodForm, type: e.target.value })}
-                          className="w-full rounded-xl border border-white/[0.1] bg-[#121215] px-3 py-2.5 text-xs text-[#F5F5F5]"
-                        >
-                          <option value="BEAT">Beat</option>
-                          <option value="INSTRUMENTAL">Instrumental</option>
-                          <option value="PLUGIN">Plugin</option>
-                          <option value="PRESET">Preset</option>
-                          <option value="SOUND_KIT">Sound Kit</option>
-                          <option value="SAMPLE_PACK">Sample Pack</option>
-                          <option value="OTHER">Outro</option>
-                        </select>
-                      </div>
-                      <div>
-                        <label className="mb-1 block text-[11px] text-[#A1A1AA]">Título *</label>
-                        <input
-                          required
-                          value={prodForm.title}
-                          onChange={(e) => setProdForm({ ...prodForm, title: e.target.value })}
-                          placeholder="Ex.: DUACE 808 Kit Vol. 1"
-                          className="w-full rounded-xl border border-white/[0.1] bg-[#121215] px-3 py-2.5 text-xs text-[#F5F5F5]"
-                        />
-                      </div>
-                      <div>
-                        <label className="mb-1 block text-[11px] text-[#A1A1AA]">Categoria *</label>
-                        <input
-                          required
-                          value={prodForm.category}
-                          onChange={(e) => setProdForm({ ...prodForm, category: e.target.value })}
-                          className="w-full rounded-xl border border-white/[0.1] bg-[#121215] px-3 py-2.5 text-xs text-[#F5F5F5]"
-                        />
-                      </div>
-                    </div>
-
-                    <div className="grid gap-3 sm:grid-cols-4">
-                      <div>
-                        <label className="mb-1 block text-[11px] text-[#A1A1AA]">Preço BRL *</label>
-                        <input
-                          type="number"
-                          min="0"
-                          required
-                          value={prodForm.priceBrl}
-                          onChange={(e) => setProdForm({ ...prodForm, priceBrl: e.target.value })}
-                          className="w-full rounded-xl border border-white/[0.1] bg-[#121215] px-3 py-2.5 font-mono text-xs text-[#F5F5F5]"
-                        />
-                      </div>
-                      <div>
-                        <label className="mb-1 block text-[11px] text-[#A1A1AA]">Preço USD *</label>
-                        <input
-                          type="number"
-                          min="0"
-                          required
-                          value={prodForm.priceUsd}
-                          onChange={(e) => setProdForm({ ...prodForm, priceUsd: e.target.value })}
-                          className="w-full rounded-xl border border-white/[0.1] bg-[#121215] px-3 py-2.5 font-mono text-xs text-[#F5F5F5]"
-                        />
-                      </div>
-                      <div>
-                        <label className="mb-1 block text-[11px] text-[#A1A1AA]">BPM</label>
-                        <input
-                          type="number"
-                          value={prodForm.bpm}
-                          onChange={(e) => setProdForm({ ...prodForm, bpm: e.target.value })}
-                          placeholder="132"
-                          className="w-full rounded-xl border border-white/[0.1] bg-[#121215] px-3 py-2.5 font-mono text-xs text-[#F5F5F5]"
-                        />
-                      </div>
-                      <div>
-                        <label className="mb-1 block text-[11px] text-[#A1A1AA]">Tonalidade</label>
-                        <input
-                          value={prodForm.musicalKey}
-                          onChange={(e) => setProdForm({ ...prodForm, musicalKey: e.target.value })}
-                          placeholder="F# Minor"
-                          className="w-full rounded-xl border border-white/[0.1] bg-[#121215] px-3 py-2.5 font-mono text-xs text-[#F5F5F5]"
-                        />
-                      </div>
-                    </div>
-
-                    <div>
-                      <label className="mb-1 block text-[11px] text-[#A1A1AA]">Descrição *</label>
-                      <textarea
-                        rows={2}
-                        required
-                        value={prodForm.descriptionPt}
-                        onChange={(e) =>
-                          setProdForm({ ...prodForm, descriptionPt: e.target.value })
-                        }
-                        placeholder="Detalhes comerciais e técnicos do produto..."
-                        className="w-full rounded-xl border border-white/[0.1] bg-[#121215] p-3 text-xs text-[#F5F5F5]"
-                      />
-                    </div>
-
-                    <div className="grid gap-3 sm:grid-cols-2">
-                      <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-white/[0.15] bg-[#121215] py-3 text-xs text-[#A1A1AA] hover:border-signal">
-                        <Upload className="h-4 w-4 text-signal" />
-                        <span>
-                          {uploadingCover
-                            ? "Enviando capa..."
-                            : prodForm.coverUrl
-                              ? "Capa anexada ✓"
-                              : "Upload da Capa (JPG/PNG)"}
-                        </span>
-                        <input
-                          type="file"
-                          accept="image/*"
-                          className="hidden"
-                          onChange={(e) => {
-                            const f = e.target.files?.[0];
-                            if (f) handleFileUpload(f, "COVER");
-                          }}
-                        />
-                      </label>
-
-                      <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-white/[0.15] bg-[#121215] py-3 text-xs text-[#A1A1AA] hover:border-signal">
-                        <Upload className="h-4 w-4 text-bronze-soft" />
-                        <span>
-                          {uploadingMaster
-                            ? "Enviando arquivo privado..."
-                            : prodForm.privateFileKey
-                              ? "Arquivo privado anexado ✓"
-                              : "Upload Digital Privado (WAV/ZIP)"}
-                        </span>
-                        <input
-                          type="file"
-                          accept=".wav,.mp3,.zip,.rar,.vst3,.pkg,.exe"
-                          className="hidden"
-                          onChange={(e) => {
-                            const f = e.target.files?.[0];
-                            if (f) handleFileUpload(f, "DIGITAL_MASTER");
-                          }}
-                        />
-                      </label>
-                    </div>
-
-                    <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
-                      <label className="inline-flex items-center gap-2 text-xs text-[#A1A1AA]">
-                        <input
-                          type="checkbox"
-                          checked={prodForm.published}
-                          onChange={(e) =>
-                            setProdForm({ ...prodForm, published: e.target.checked })
-                          }
-                          className="accent-signal"
-                        />
-                        Publicar imediatamente na loja
-                      </label>
-                      <button
-                        type="submit"
-                        className="rounded-full bg-signal px-6 py-2.5 text-xs font-semibold text-[#0B0B0C] hover:bg-signal-hover"
-                      >
-                        Salvar Produto
-                      </button>
-                    </div>
-                  </form>
-                )}
 
                 <div className="relative max-w-sm">
                   <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#71717A]" />
@@ -1636,46 +1506,29 @@ export function SuperAdminDashboard({ initialUser }: { initialUser: AuthUser }) 
             {storeSub === "marketing" && (
               <div className="grid gap-6 lg:grid-cols-2">
                 <div className="rounded-3xl border border-white/[0.08] bg-[#19191E] p-6">
-                  <h3 className="font-display text-base font-bold text-[#F5F5F5]">
-                    Cupons Promocionais
-                  </h3>
-                  <form onSubmit={handleCreateCoupon} className="mt-4 flex flex-wrap gap-2">
-                    <input
-                      required
-                      value={couponCode}
-                      onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
-                      placeholder="EX: DUACE20"
-                      className="min-w-[120px] flex-1 rounded-xl border border-white/[0.1] bg-[#121215] px-3 py-2 font-mono text-xs text-[#F5F5F5] uppercase"
-                    />
-                    <select
-                      value={couponType}
-                      onChange={(e) => setCouponType(e.target.value as "PERCENT" | "FIXED_BRL")}
-                      className="rounded-xl border border-white/[0.1] bg-[#121215] px-3 py-2 font-mono text-xs text-[#F5F5F5]"
-                    >
-                      <option value="PERCENT">%</option>
-                      <option value="FIXED_BRL">R$</option>
-                    </select>
-                    <input
-                      type="number"
-                      min="1"
-                      required
-                      value={couponVal}
-                      onChange={(e) => setCouponVal(e.target.value)}
-                      className="w-20 rounded-xl border border-white/[0.1] bg-[#121215] px-3 py-2 font-mono text-xs text-[#F5F5F5]"
-                    />
+                  <div className="flex items-center justify-between gap-3">
+                    <div>
+                      <h3 className="font-display text-base font-bold text-[#F5F5F5]">
+                        Cupons Promocionais
+                      </h3>
+                      <p className="text-xs text-[#71717A]">
+                        Códigos de desconto válidos no checkout BRL/USD
+                      </p>
+                    </div>
                     <button
-                      type="submit"
-                      className="rounded-full bg-signal px-5 py-2 text-xs font-semibold text-[#0B0B0C] hover:bg-signal-hover"
+                      type="button"
+                      onClick={() => setShowNewCoupon(true)}
+                      className="inline-flex items-center gap-1.5 rounded-full bg-signal px-4 py-2 text-xs font-semibold text-[#0B0B0C] hover:bg-signal-hover"
                     >
-                      Criar
+                      <Plus className="h-3.5 w-3.5" /> Novo Cupom
                     </button>
-                  </form>
+                  </div>
 
                   <div className="mt-5 space-y-2">
                     {coupons.length === 0 ? (
                       <EmptyState
                         title="Nenhum cupom ativo"
-                        description="Crie códigos de desconto em % ou R$ para suas campanhas."
+                        description="Clique em Novo Cupom para criar códigos em % ou R$ com prévia instantânea."
                       />
                     ) : (
                       coupons.map((c) => (
@@ -1712,54 +1565,54 @@ export function SuperAdminDashboard({ initialUser }: { initialUser: AuthUser }) 
                 </div>
 
                 <div className="rounded-3xl border border-white/[0.08] bg-[#19191E] p-6">
-                  <h3 className="font-display text-base font-bold text-[#F5F5F5]">
-                    Banners Promocionais
-                  </h3>
-                  <form onSubmit={handleCreateBanner} className="mt-4 space-y-2.5">
-                    <input
-                      required
-                      value={bannerTitle}
-                      onChange={(e) => setBannerTitle(e.target.value)}
-                      placeholder="Título do banner"
-                      className="w-full rounded-xl border border-white/[0.1] bg-[#121215] px-3 py-2.5 text-xs text-[#F5F5F5]"
-                    />
-                    <input
-                      value={bannerSubtitle}
-                      onChange={(e) => setBannerSubtitle(e.target.value)}
-                      placeholder="Subtítulo promocional"
-                      className="w-full rounded-xl border border-white/[0.1] bg-[#121215] px-3 py-2.5 text-xs text-[#F5F5F5]"
-                    />
+                  <div className="flex items-center justify-between gap-3">
+                    <div>
+                      <h3 className="font-display text-base font-bold text-[#F5F5F5]">
+                        Banners Promocionais
+                      </h3>
+                      <p className="text-xs text-[#71717A]">
+                        Destaques exibidos nas campanhas da loja
+                      </p>
+                    </div>
                     <button
-                      type="submit"
-                      className="w-full rounded-full bg-[#F5F5F5] py-2.5 text-xs font-semibold text-[#0B0B0C] hover:bg-white"
+                      type="button"
+                      onClick={() => setShowNewBanner(true)}
+                      className="inline-flex items-center gap-1.5 rounded-full bg-[#F5F5F5] px-4 py-2 text-xs font-semibold text-[#0B0B0C] hover:bg-white"
                     >
-                      Adicionar Banner
+                      <Plus className="h-3.5 w-3.5" /> Novo Banner
                     </button>
-                  </form>
+                  </div>
 
                   <div className="mt-5 space-y-2">
-                    {banners.map((b) => (
-                      <div
-                        key={b.id}
-                        className="flex items-center justify-between gap-3 rounded-2xl border border-white/[0.06] bg-[#121215] px-4 py-3 text-xs"
-                      >
-                        <div className="min-w-0">
-                          <div className="truncate font-semibold text-[#F5F5F5]">{b.title}</div>
-                          <div className="truncate text-[11px] text-[#71717A]">{b.subtitle}</div>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => handleToggleMarketing("BANNER", b.id, !b.active)}
-                          className={`shrink-0 rounded-full px-3 py-1 font-mono text-[10px] uppercase ${
-                            b.active
-                              ? "bg-emerald-500/15 text-emerald-300"
-                              : "bg-white/[0.06] text-[#71717A]"
-                          }`}
+                    {banners.length === 0 ? (
+                      <EmptyState
+                        title="Nenhum banner cadastrado"
+                        description="Clique em Novo Banner para criar destaques promocionais com prévia visual."
+                      />
+                    ) : (
+                      banners.map((b) => (
+                        <div
+                          key={b.id}
+                          className="flex items-center justify-between gap-3 rounded-2xl border border-white/[0.06] bg-[#121215] px-4 py-3 text-xs"
                         >
-                          {b.active ? "Ativo" : "Inativo"}
-                        </button>
-                      </div>
-                    ))}
+                          <div className="min-w-0">
+                            <div className="truncate font-semibold text-[#F5F5F5]">{b.title}</div>
+                            <div className="truncate text-[11px] text-[#71717A]">{b.subtitle}</div>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => handleToggleMarketing("BANNER", b.id, !b.active)}
+                            className={`shrink-0 rounded-full px-3 py-1 font-mono text-[10px] uppercase ${
+                              b.active
+                                ? "bg-emerald-500/15 text-emerald-300"
+                                : "bg-white/[0.06] text-[#71717A]"
+                            }`}
+                          >
+                            {b.active ? "Ativo" : "Inativo"}
+                          </button>
+                        </div>
+                      ))
+                    )}
                   </div>
                 </div>
               </div>
@@ -1775,6 +1628,11 @@ export function SuperAdminDashboard({ initialUser }: { initialUser: AuthUser }) 
               onChange={(id) => setCommercialSub(id as CommercialSub)}
               items={[
                 {
+                  id: "finance",
+                  label: "Financeiro, Saldo & Crypto",
+                  icon: <Wallet className="h-3.5 w-3.5" />,
+                },
+                {
                   id: "orders",
                   label: "Pedidos & Vendas",
                   icon: <ShoppingBag className="h-3.5 w-3.5" />,
@@ -1784,6 +1642,10 @@ export function SuperAdminDashboard({ initialUser }: { initialUser: AuthUser }) 
                 { id: "schedule", label: "Agenda de Estúdio", icon: <Calendar className="h-3.5 w-3.5" /> },
               ]}
             />
+
+            {commercialSub === "finance" && (
+              <FinanceWalletPanel onBalanceChanged={loadAll} />
+            )}
 
             {commercialSub === "orders" && (
               <div className="rounded-3xl border border-white/[0.08] bg-[#19191E] p-6">
@@ -1920,7 +1782,10 @@ export function SuperAdminDashboard({ initialUser }: { initialUser: AuthUser }) 
 
                   <button
                     type="button"
-                    onClick={() => setShowNewUser(true)}
+                    onClick={() => {
+                      setUserWizardStep(0);
+                      setShowNewUser(true);
+                    }}
                     className="inline-flex items-center gap-2 rounded-full bg-signal px-5 py-2.5 text-xs font-semibold text-[#0B0B0C] hover:bg-signal-hover"
                   >
                     <Plus className="h-4 w-4" /> Novo Usuário
@@ -2068,105 +1933,602 @@ export function SuperAdminDashboard({ initialUser }: { initialUser: AuthUser }) 
         )}
       </div>
 
-      {/* ==================== MODAL: NEW USER ==================== */}
-      {showNewUser && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
-          onClick={() => setShowNewUser(false)}
-        >
-          <form
-            onSubmit={handleCreateUser}
-            onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md space-y-4 rounded-3xl border border-white/[0.1] bg-[#19191E] p-6 shadow-2xl"
-          >
-            <div className="flex items-center justify-between">
-              <h3 className="font-display text-lg font-bold text-[#F5F5F5]">
-                Criar Novo Usuário / Administrador
-              </h3>
-              <button
-                type="button"
-                onClick={() => setShowNewUser(false)}
-                className="text-[#71717A] hover:text-[#F5F5F5]"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-            <input
-              required
-              placeholder="Nome completo"
-              value={newUserForm.fullName}
-              onChange={(e) => setNewUserForm({ ...newUserForm, fullName: e.target.value })}
-              className="w-full rounded-xl border border-white/[0.1] bg-[#121215] px-3.5 py-2.5 text-sm text-[#F5F5F5]"
-            />
-            <input
-              type="email"
-              required
-              placeholder="E-mail"
-              value={newUserForm.email}
-              onChange={(e) => setNewUserForm({ ...newUserForm, email: e.target.value })}
-              className="w-full rounded-xl border border-white/[0.1] bg-[#121215] px-3.5 py-2.5 text-sm text-[#F5F5F5]"
-            />
-            <input
-              type="password"
-              required
-              minLength={8}
-              placeholder="Senha inicial (mín. 8 caracteres)"
-              value={newUserForm.password}
-              onChange={(e) => setNewUserForm({ ...newUserForm, password: e.target.value })}
-              className="w-full rounded-xl border border-white/[0.1] bg-[#121215] px-3.5 py-2.5 text-sm text-[#F5F5F5]"
-            />
-            <select
-              value={newUserForm.role}
-              onChange={(e) =>
-                setNewUserForm({
-                  ...newUserForm,
-                  role: e.target.value as "ADMIN" | "SALES_MARKETING" | "CLIENT",
-                })
-              }
-              className="w-full rounded-xl border border-white/[0.1] bg-[#121215] px-3.5 py-2.5 text-xs text-[#F5F5F5]"
-            >
-              <option value="ADMIN">Nível 2 — Administrador do Site</option>
-              <option value="SALES_MARKETING">Nível 3 — Vendas &amp; Marketing</option>
-              <option value="CLIENT">Nível 4 — Cliente Padrão</option>
-            </select>
+      {/* ==================== ANIMATED WINDOW: 3-STEP NEW PRODUCT WIZARD ==================== */}
+      <AnimatedWindowModal
+        open={showNewProduct}
+        onClose={() => setShowNewProduct(false)}
+        eyebrow={`NOVO PRODUTO DIGITAL // PASSO ${prodWizardStep + 1} DE 3`}
+        title="Cadastrar Produto no Marketplace"
+        subtitle="Siga os 3 passos para publicar Beats, Plugins, Sound Kits ou Presets com prévia."
+        icon={<Package className="h-5 w-5" />}
+        size="xl"
+        steps={PRODUCT_WIZARD_STEPS}
+        currentStep={prodWizardStep}
+        onStepClick={(idx) => setProdWizardStep(idx)}
+        footer={
+          <div className="flex items-center justify-between gap-3">
             <button
-              type="submit"
-              className="w-full rounded-full bg-signal py-3 text-xs font-semibold text-[#0B0B0C] hover:bg-signal-hover"
+              type="button"
+              onClick={() =>
+                prodWizardStep === 0
+                  ? setShowNewProduct(false)
+                  : setProdWizardStep((s) => s - 1)
+              }
+              className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.1] bg-[#121215] px-4 py-2.5 text-xs text-[#A1A1AA] hover:text-[#F5F5F5]"
             >
-              Criar Conta
+              <ArrowLeft className="h-3.5 w-3.5" />
+              {prodWizardStep === 0 ? "Cancelar" : "Voltar"}
             </button>
-          </form>
-        </div>
-      )}
 
-      {/* ==================== MODAL: INDIVIDUAL RBAC PERMISSIONS ==================== */}
-      {editingUser && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
-          onClick={() => setEditingUser(null)}
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-lg space-y-4 rounded-3xl border border-white/[0.1] bg-[#19191E] p-6 shadow-2xl"
-          >
-            <div className="flex items-center justify-between">
-              <div>
-                <h3 className="font-display text-lg font-bold text-[#F5F5F5]">
-                  Permissões — {editingUser.fullName}
-                </h3>
-                <p className="font-mono text-[10px] text-[#71717A]">{editingUser.email}</p>
-              </div>
+            {prodWizardStep < 2 ? (
               <button
                 type="button"
-                onClick={() => setEditingUser(null)}
-                className="text-[#71717A] hover:text-[#F5F5F5]"
+                disabled={
+                  (prodWizardStep === 0 && !prodForm.title.trim()) ||
+                  (prodWizardStep === 1 && !prodForm.descriptionPt.trim())
+                }
+                onClick={() => setProdWizardStep((s) => s + 1)}
+                className="inline-flex items-center gap-1.5 rounded-full bg-signal px-6 py-2.5 text-xs font-semibold text-[#0B0B0C] hover:bg-signal-hover disabled:opacity-40"
               >
-                <X className="h-5 w-5" />
+                Próximo Passo <ArrowRight className="h-3.5 w-3.5" />
               </button>
+            ) : (
+              <button
+                type="button"
+                onClick={(e) => handleCreateProduct(e as unknown as React.FormEvent)}
+                disabled={!prodForm.title.trim() || !prodForm.descriptionPt.trim()}
+                className="inline-flex items-center gap-1.5 rounded-full bg-signal px-6 py-2.5 text-xs font-semibold text-[#0B0B0C] hover:bg-signal-hover disabled:opacity-40"
+              >
+                <Check className="h-3.5 w-3.5" />
+                {prodForm.published ? "Publicar Produto na Loja" : "Salvar como Rascunho"}
+              </button>
+            )}
+          </div>
+        }
+      >
+        {prodWizardStep === 0 && (
+          <div className="space-y-5">
+            <div>
+              <label className="mb-2 block text-xs font-semibold text-[#F5F5F5]">
+                1. Escolha o tipo de produto digital
+              </label>
+              <div className="grid gap-2.5 sm:grid-cols-3">
+                {PRODUCT_TYPE_CARDS.map((card) => {
+                  const active = prodForm.type === card.id;
+                  return (
+                    <button
+                      key={card.id}
+                      type="button"
+                      onClick={() => setProdForm({ ...prodForm, type: card.id })}
+                      className={`rounded-2xl border p-3.5 text-left transition-all ${
+                        active
+                          ? "border-signal bg-signal/12"
+                          : "border-white/[0.08] bg-[#19191E] hover:border-white/[0.18]"
+                      }`}
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-bold text-[#F5F5F5]">{card.label}</span>
+                        {active && <Check className="h-3.5 w-3.5 text-signal" />}
+                      </div>
+                      <div className="mt-1 text-[11px] text-[#71717A]">{card.desc}</div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <label className="mb-1.5 block text-xs text-[#A1A1AA]">Título do Produto *</label>
+                <input
+                  required
+                  value={prodForm.title}
+                  onChange={(e) => setProdForm({ ...prodForm, title: e.target.value })}
+                  placeholder="Ex.: DUACE 808 Kit Vol. 1"
+                  className="w-full rounded-2xl border border-white/[0.1] bg-[#121215] px-4 py-3 text-sm text-[#F5F5F5] outline-none focus:border-signal"
+                />
+              </div>
+              <div>
+                <label className="mb-1.5 block text-xs text-[#A1A1AA]">Gênero / Categoria *</label>
+                <input
+                  required
+                  value={prodForm.category}
+                  onChange={(e) => setProdForm({ ...prodForm, category: e.target.value })}
+                  placeholder="Ex.: Trap, Funk Rave, Drum Kit"
+                  className="w-full rounded-2xl border border-white/[0.1] bg-[#121215] px-4 py-3 text-sm text-[#F5F5F5] outline-none focus:border-signal"
+                />
+              </div>
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <label className="mb-1.5 block text-xs text-[#A1A1AA]">BPM (opcional)</label>
+                <input
+                  type="number"
+                  value={prodForm.bpm}
+                  onChange={(e) => setProdForm({ ...prodForm, bpm: e.target.value })}
+                  placeholder="132"
+                  className="w-full rounded-2xl border border-white/[0.1] bg-[#121215] px-4 py-2.5 font-mono text-xs text-[#F5F5F5]"
+                />
+              </div>
+              <div>
+                <label className="mb-1.5 block text-xs text-[#A1A1AA]">Tonalidade (opcional)</label>
+                <input
+                  value={prodForm.musicalKey}
+                  onChange={(e) => setProdForm({ ...prodForm, musicalKey: e.target.value })}
+                  placeholder="F# Minor"
+                  className="w-full rounded-2xl border border-white/[0.1] bg-[#121215] px-4 py-2.5 font-mono text-xs text-[#F5F5F5]"
+                />
+              </div>
+            </div>
+          </div>
+        )}
+
+        {prodWizardStep === 1 && (
+          <div className="space-y-5">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="rounded-2xl border border-white/[0.08] bg-[#19191E] p-4">
+                <label className="block font-mono text-[10px] text-signal uppercase">
+                  Preço Brasil (BRL — PIX &amp; Cartão)
+                </label>
+                <div className="mt-2 flex items-center gap-2">
+                  <span className="font-mono text-lg font-bold text-[#71717A]">R$</span>
+                  <input
+                    type="number"
+                    min="0"
+                    required
+                    value={prodForm.priceBrl}
+                    onChange={(e) => setProdForm({ ...prodForm, priceBrl: e.target.value })}
+                    className="w-full bg-transparent font-display text-2xl font-bold text-[#F5F5F5] outline-none"
+                  />
+                </div>
+              </div>
+              <div className="rounded-2xl border border-white/[0.08] bg-[#19191E] p-4">
+                <label className="block font-mono text-[10px] text-bronze-soft uppercase">
+                  Preço Internacional (USD — Stripe)
+                </label>
+                <div className="mt-2 flex items-center gap-2">
+                  <span className="font-mono text-lg font-bold text-[#71717A]">$</span>
+                  <input
+                    type="number"
+                    min="0"
+                    required
+                    value={prodForm.priceUsd}
+                    onChange={(e) => setProdForm({ ...prodForm, priceUsd: e.target.value })}
+                    className="w-full bg-transparent font-display text-2xl font-bold text-[#F5F5F5] outline-none"
+                  />
+                </div>
+              </div>
             </div>
 
             <div>
-              <label className="mb-1 block text-xs text-[#A1A1AA]">Nível de Acesso</label>
+              <label className="mb-1.5 block text-xs font-medium text-[#A1A1AA]">
+                Descrição Comercial &amp; Técnica *
+              </label>
+              <textarea
+                rows={4}
+                required
+                value={prodForm.descriptionPt}
+                onChange={(e) => setProdForm({ ...prodForm, descriptionPt: e.target.value })}
+                placeholder="Descreva a sonoridade, o que vem incluso no pacote, compatibilidade ou referências..."
+                className="w-full rounded-2xl border border-white/[0.1] bg-[#121215] p-4 text-xs text-[#F5F5F5] outline-none focus:border-signal"
+              />
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setProdForm({ ...prodForm, published: !prodForm.published })}
+              className={`flex w-full items-center justify-between rounded-2xl border p-4 text-left transition-all ${
+                prodForm.published
+                  ? "border-emerald-500/35 bg-emerald-500/10"
+                  : "border-white/[0.08] bg-[#19191E]"
+              }`}
+            >
+              <div>
+                <div className="text-xs font-semibold text-[#F5F5F5]">
+                  Visibilidade na Loja Pública
+                </div>
+                <div className="text-[11px] text-[#71717A]">
+                  {prodForm.published
+                    ? "Será publicado imediatamente para compra na Music Store."
+                    : "Ficará salvo como rascunho oculto até você aprovar."}
+                </div>
+              </div>
+              <StatusBadge
+                status={prodForm.published ? "success" : "neutral"}
+                label={prodForm.published ? "Publicar Agora" : "Rascunho"}
+              />
+            </button>
+          </div>
+        )}
+
+        {prodWizardStep === 2 && (
+          <div className="grid gap-5 lg:grid-cols-12">
+            <div className="space-y-4 lg:col-span-7">
+              <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-white/[0.16] bg-[#19191E] p-6 text-center transition-colors hover:border-signal">
+                <Upload className="h-5 w-5 text-signal" />
+                <span className="text-xs font-semibold text-[#F5F5F5]">
+                  {uploadingCover
+                    ? "Enviando capa..."
+                    : prodForm.coverUrl
+                      ? "Capa anexada com sucesso ✓"
+                      : "Enviar Capa do Produto (JPG/PNG)"}
+                </span>
+                <span className="text-[11px] text-[#71717A]">
+                  Imagem exibida na vitrine pública do Marketplace
+                </span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    if (f) handleFileUpload(f, "COVER");
+                  }}
+                />
+              </label>
+
+              <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-white/[0.16] bg-[#19191E] p-6 text-center transition-colors hover:border-bronze-soft">
+                <Music2 className="h-5 w-5 text-bronze-soft" />
+                <span className="text-xs font-semibold text-[#F5F5F5]">
+                  {uploadingMaster
+                    ? "Enviando arquivo privado..."
+                    : prodForm.privateFileKey
+                      ? "Arquivo Master Privado Protegido ✓"
+                      : "Enviar Arquivo Digital Privado (WAV, ZIP, VST3)"}
+                </span>
+                <span className="text-[11px] text-[#71717A]">
+                  Liberado somente após pagamento confirmado via webhook
+                </span>
+                <input
+                  type="file"
+                  accept=".wav,.mp3,.zip,.rar,.vst3,.pkg,.exe"
+                  className="hidden"
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    if (f) handleFileUpload(f, "DIGITAL_MASTER");
+                  }}
+                />
+              </label>
+            </div>
+
+            {/* Live Store Card Preview */}
+            <div className="lg:col-span-5">
+              <div className="overflow-hidden rounded-3xl border border-white/[0.1] bg-[#19191E]">
+                <div className="relative aspect-[4/3] w-full bg-[#0B0B0C]">
+                  <Image
+                    src={prodForm.coverUrl || CURATED_PHOTOS.heroLedMono}
+                    alt={prodForm.title || "Prévia do Produto"}
+                    fill
+                    sizes="320px"
+                    className="object-cover"
+                  />
+                  <span className="absolute left-3 top-3 rounded-full bg-black/75 px-2.5 py-1 font-mono text-[10px] font-semibold text-signal backdrop-blur-md">
+                    {prodForm.type}
+                  </span>
+                </div>
+                <div className="p-4">
+                  <div className="font-mono text-[10px] text-signal uppercase">
+                    PRÉVIA NA LOJA
+                  </div>
+                  <h4 className="mt-1 truncate font-display text-base font-bold text-[#F5F5F5]">
+                    {prodForm.title || "Nome do Produto"}
+                  </h4>
+                  <p className="text-xs text-[#71717A]">
+                    {prodForm.category} {prodForm.bpm ? `• ${prodForm.bpm} BPM` : ""}
+                  </p>
+                  <div className="mt-3 flex items-baseline justify-between border-t border-white/[0.06] pt-3 font-mono">
+                    <span className="text-base font-bold text-[#F5F5F5]">
+                      R$ {prodForm.priceBrl || "0"}
+                    </span>
+                    <span className="text-xs text-bronze-soft">
+                      US$ {prodForm.priceUsd || "0"}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+      </AnimatedWindowModal>
+
+      {/* ==================== ANIMATED WINDOW: NEW COUPON ==================== */}
+      <AnimatedWindowModal
+        open={showNewCoupon}
+        onClose={() => setShowNewCoupon(false)}
+        eyebrow="CAMPANHAS & DESCONTOS"
+        title="Criar Cupom Promocional"
+        subtitle="Configure o código e veja como o desconto será aplicado no checkout."
+        icon={<Ticket className="h-5 w-5" />}
+        size="md"
+      >
+        <form onSubmit={handleCreateCoupon} className="space-y-4">
+          <div>
+            <label className="mb-1.5 block text-xs text-[#A1A1AA]">Código do Cupom *</label>
+            <input
+              required
+              value={couponCode}
+              onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
+              placeholder="EX: DUACE20"
+              className="w-full rounded-2xl border border-white/[0.1] bg-[#121215] px-4 py-3 font-mono text-sm font-bold text-signal uppercase outline-none focus:border-signal"
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <button
+              type="button"
+              onClick={() => setCouponType("PERCENT")}
+              className={`rounded-2xl border p-3.5 text-left text-xs ${
+                couponType === "PERCENT"
+                  ? "border-signal bg-signal/12 text-[#F5F5F5]"
+                  : "border-white/[0.08] bg-[#19191E] text-[#A1A1AA]"
+              }`}
+            >
+              <div className="font-bold">Porcentagem (%)</div>
+              <div className="mt-0.5 text-[11px] text-[#71717A]">Válido em BRL e USD</div>
+            </button>
+            <button
+              type="button"
+              onClick={() => setCouponType("FIXED_BRL")}
+              className={`rounded-2xl border p-3.5 text-left text-xs ${
+                couponType === "FIXED_BRL"
+                  ? "border-signal bg-signal/12 text-[#F5F5F5]"
+                  : "border-white/[0.08] bg-[#19191E] text-[#A1A1AA]"
+              }`}
+            >
+              <div className="font-bold">Valor Fixo (R$)</div>
+              <div className="mt-0.5 text-[11px] text-[#71717A]">Exclusivo para Brasil</div>
+            </button>
+          </div>
+
+          <div>
+            <label className="mb-1.5 block text-xs text-[#A1A1AA]">
+              Valor do Desconto ({couponType === "PERCENT" ? "%" : "R$"}) *
+            </label>
+            <input
+              type="number"
+              min="1"
+              required
+              value={couponVal}
+              onChange={(e) => setCouponVal(e.target.value)}
+              className="w-full rounded-2xl border border-white/[0.1] bg-[#121215] px-4 py-3 font-mono text-lg font-bold text-[#F5F5F5]"
+            />
+          </div>
+
+          <div className="rounded-2xl border border-dashed border-signal/35 bg-signal/[0.07] p-4 text-center">
+            <div className="font-mono text-[10px] text-[#A1A1AA] uppercase">Prévia do Cupom</div>
+            <div className="mt-1 font-mono text-lg font-extrabold text-signal">
+              {couponCode || "SEUCODIGO"} —{" "}
+              {couponType === "PERCENT" ? `${couponVal || 0}% OFF` : `R$ ${couponVal || 0} OFF`}
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            className="w-full rounded-full bg-signal py-3 text-xs font-semibold text-[#0B0B0C] hover:bg-signal-hover"
+          >
+            Ativar Cupom Agora
+          </button>
+        </form>
+      </AnimatedWindowModal>
+
+      {/* ==================== ANIMATED WINDOW: NEW BANNER ==================== */}
+      <AnimatedWindowModal
+        open={showNewBanner}
+        onClose={() => setShowNewBanner(false)}
+        eyebrow="DESTAQUES VISUAIS"
+        title="Criar Banner Promocional"
+        subtitle="Monte uma chamada visual de campanha para destacar na loja."
+        icon={<Megaphone className="h-5 w-5" />}
+        size="md"
+      >
+        <form onSubmit={handleCreateBanner} className="space-y-4">
+          <div>
+            <label className="mb-1.5 block text-xs text-[#A1A1AA]">Título do Banner *</label>
+            <input
+              required
+              value={bannerTitle}
+              onChange={(e) => setBannerTitle(e.target.value)}
+              placeholder="Ex.: Promoção de Lançamento — 20% OFF em Beats"
+              className="w-full rounded-2xl border border-white/[0.1] bg-[#121215] px-4 py-3 text-xs text-[#F5F5F5]"
+            />
+          </div>
+          <div>
+            <label className="mb-1.5 block text-xs text-[#A1A1AA]">Subtítulo Promocional</label>
+            <input
+              value={bannerSubtitle}
+              onChange={(e) => setBannerSubtitle(e.target.value)}
+              placeholder="Ex.: Use o cupom DUACE20 no checkout"
+              className="w-full rounded-2xl border border-white/[0.1] bg-[#121215] px-4 py-3 text-xs text-[#F5F5F5]"
+            />
+          </div>
+
+          <div className="rounded-2xl border border-signal/30 bg-gradient-to-r from-[#19191E] via-[#19191E] to-signal/15 p-4">
+            <div className="font-mono text-[9px] text-signal uppercase">PRÉVIA DO BANNER</div>
+            <div className="mt-1 font-display text-sm font-bold text-[#F5F5F5]">
+              {bannerTitle || "Título da sua campanha"}
+            </div>
+            <div className="mt-0.5 text-xs text-[#A1A1AA]">
+              {bannerSubtitle || "Subtítulo promocional exibido aos compradores"}
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            className="w-full rounded-full bg-[#F5F5F5] py-3 text-xs font-semibold text-[#0B0B0C] hover:bg-white"
+          >
+            Publicar Banner
+          </button>
+        </form>
+      </AnimatedWindowModal>
+
+      {/* ==================== ANIMATED WINDOW: 2-STEP NEW USER ==================== */}
+      <AnimatedWindowModal
+        open={showNewUser}
+        onClose={() => setShowNewUser(false)}
+        eyebrow={`CONTROLE RBAC // PASSO ${userWizardStep + 1} DE 2`}
+        title="Criar Novo Usuário ou Administrador"
+        subtitle="Defina as credenciais e escolha o nível de permissão exato."
+        icon={<Users className="h-5 w-5" />}
+        size="md"
+        steps={USER_WIZARD_STEPS}
+        currentStep={userWizardStep}
+        onStepClick={(idx) => setUserWizardStep(idx)}
+        footer={
+          <div className="flex items-center justify-between gap-3">
+            <button
+              type="button"
+              onClick={() =>
+                userWizardStep === 0 ? setShowNewUser(false) : setUserWizardStep(0)
+              }
+              className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.1] bg-[#121215] px-4 py-2.5 text-xs text-[#A1A1AA] hover:text-[#F5F5F5]"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              {userWizardStep === 0 ? "Cancelar" : "Voltar"}
+            </button>
+
+            {userWizardStep === 0 ? (
+              <button
+                type="button"
+                disabled={
+                  !newUserForm.fullName.trim() ||
+                  !newUserForm.email.trim() ||
+                  newUserForm.password.length < 8
+                }
+                onClick={() => setUserWizardStep(1)}
+                className="inline-flex items-center gap-1.5 rounded-full bg-signal px-6 py-2.5 text-xs font-semibold text-[#0B0B0C] hover:bg-signal-hover disabled:opacity-40"
+              >
+                Escolher Nível RBAC <ArrowRight className="h-3.5 w-3.5" />
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={(e) => handleCreateUser(e as unknown as React.FormEvent)}
+                className="inline-flex items-center gap-1.5 rounded-full bg-signal px-6 py-2.5 text-xs font-semibold text-[#0B0B0C] hover:bg-signal-hover"
+              >
+                <Check className="h-3.5 w-3.5" /> Criar Conta
+              </button>
+            )}
+          </div>
+        }
+      >
+        {userWizardStep === 0 ? (
+          <div className="space-y-3.5">
+            <div>
+              <label className="mb-1 block text-xs text-[#A1A1AA]">Nome Completo *</label>
+              <input
+                required
+                placeholder="Ex.: Equipe Comercial DUACE"
+                value={newUserForm.fullName}
+                onChange={(e) => setNewUserForm({ ...newUserForm, fullName: e.target.value })}
+                className="w-full rounded-2xl border border-white/[0.1] bg-[#121215] px-4 py-3 text-sm text-[#F5F5F5]"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs text-[#A1A1AA]">E-mail de Acesso *</label>
+              <input
+                type="email"
+                required
+                placeholder="nome@duace.com.br"
+                value={newUserForm.email}
+                onChange={(e) => setNewUserForm({ ...newUserForm, email: e.target.value })}
+                className="w-full rounded-2xl border border-white/[0.1] bg-[#121215] px-4 py-3 text-sm text-[#F5F5F5]"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs text-[#A1A1AA]">
+                Senha Inicial (mínimo 8 caracteres) *
+              </label>
+              <input
+                type="password"
+                required
+                minLength={8}
+                placeholder="••••••••"
+                value={newUserForm.password}
+                onChange={(e) => setNewUserForm({ ...newUserForm, password: e.target.value })}
+                className="w-full rounded-2xl border border-white/[0.1] bg-[#121215] px-4 py-3 text-sm text-[#F5F5F5]"
+              />
+            </div>
+          </div>
+        ) : (
+          <div className="space-y-2.5">
+            {(
+              [
+                {
+                  id: "ADMIN",
+                  title: "Nível 2 — Administrador do Site",
+                  desc: "Gerencia conteúdo e visualiza pedidos/usuários conforme permissões que você liberar.",
+                },
+                {
+                  id: "SALES_MARKETING",
+                  title: "Nível 3 — Vendas & Marketing",
+                  desc: "Acompanha vendas, pedidos, CSV e campanhas sem acesso a arquivos privados.",
+                },
+                {
+                  id: "CLIENT",
+                  title: "Nível 4 — Cliente Padrão",
+                  desc: "Acesso exclusivo aos próprios downloads, licenças, recibos e agendamentos.",
+                },
+              ] as const
+            ).map((opt) => {
+              const active = newUserForm.role === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setNewUserForm({ ...newUserForm, role: opt.id })}
+                  className={`flex w-full items-start justify-between gap-3 rounded-2xl border p-4 text-left transition-all ${
+                    active
+                      ? "border-signal bg-signal/12"
+                      : "border-white/[0.08] bg-[#19191E] hover:border-white/[0.16]"
+                  }`}
+                >
+                  <div>
+                    <div className="text-xs font-bold text-[#F5F5F5]">{opt.title}</div>
+                    <div className="mt-1 text-[11px] text-[#A1A1AA]">{opt.desc}</div>
+                  </div>
+                  {active && <Check className="h-4 w-4 shrink-0 text-signal" />}
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </AnimatedWindowModal>
+
+      {/* ==================== ANIMATED WINDOW: INDIVIDUAL RBAC PERMISSIONS ==================== */}
+      <AnimatedWindowModal
+        open={Boolean(editingUser)}
+        onClose={() => setEditingUser(null)}
+        eyebrow="PERMISSÕES INDIVIDUAIS RBAC"
+        title={editingUser ? editingUser.fullName : ""}
+        subtitle={editingUser ? editingUser.email : ""}
+        icon={<Shield className="h-5 w-5" />}
+        size="lg"
+        footer={
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setEditingUser(null)}
+              className="rounded-full border border-white/[0.1] bg-[#121215] px-5 py-2.5 text-xs text-[#A1A1AA]"
+            >
+              Cancelar
+            </button>
+            <button
+              type="button"
+              onClick={handleSaveUserPerms}
+              className="rounded-full bg-signal px-6 py-2.5 text-xs font-semibold text-[#0B0B0C] hover:bg-signal-hover"
+            >
+              Salvar Alterações RBAC
+            </button>
+          </div>
+        }
+      >
+        {editingUser && (
+          <div className="space-y-5">
+            <div>
+              <label className="mb-1.5 block text-xs font-semibold text-[#F5F5F5]">
+                Nível de Acesso Principal
+              </label>
               <select
                 value={editRole}
                 onChange={(e) => {
@@ -2174,7 +2536,7 @@ export function SuperAdminDashboard({ initialUser }: { initialUser: AuthUser }) 
                   setEditRole(r);
                   setEditPerms(ROLE_META[r].defaultPermissions);
                 }}
-                className="w-full rounded-xl border border-white/[0.1] bg-[#121215] px-3.5 py-2.5 text-xs text-[#F5F5F5]"
+                className="w-full rounded-2xl border border-white/[0.1] bg-[#121215] px-4 py-3 text-xs text-[#F5F5F5]"
               >
                 <option value="ADMIN">Nível 2 — Administrador do Site</option>
                 <option value="SALES_MARKETING">Nível 3 — Vendas &amp; Marketing</option>
@@ -2183,45 +2545,47 @@ export function SuperAdminDashboard({ initialUser }: { initialUser: AuthUser }) 
             </div>
 
             {editRole !== "CLIENT" && (
-              <div className="max-h-60 space-y-2 overflow-y-auto pr-1">
-                {ALL_PERMISSIONS.filter((p) => p !== "users.manage" && p !== "audit.view").map(
-                  (perm) => {
-                    const checked = editPerms.includes(perm);
-                    return (
-                      <label
-                        key={perm}
-                        className="flex cursor-pointer items-center justify-between rounded-xl border border-white/[0.06] bg-[#121215] px-3.5 py-2.5 text-xs"
-                      >
-                        <span className="text-[#F5F5F5]">{PERMISSION_LABELS[perm].pt}</span>
-                        <input
-                          type="checkbox"
-                          checked={checked}
-                          onChange={(e) =>
+              <div className="space-y-2">
+                <div className="text-xs font-semibold text-[#F5F5F5]">
+                  Permissões Granulares Autorizadas por DUACE
+                </div>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  {ALL_PERMISSIONS.filter((p) => p !== "users.manage" && p !== "audit.view").map(
+                    (perm) => {
+                      const checked = editPerms.includes(perm);
+                      return (
+                        <button
+                          key={perm}
+                          type="button"
+                          onClick={() =>
                             setEditPerms((prev) =>
-                              e.target.checked
-                                ? Array.from(new Set([...prev, perm]))
-                                : prev.filter((x) => x !== perm)
+                              checked ? prev.filter((x) => x !== perm) : [...prev, perm]
                             )
                           }
-                          className="accent-signal"
-                        />
-                      </label>
-                    );
-                  }
-                )}
+                          className={`flex items-center justify-between gap-2 rounded-2xl border px-3.5 py-3 text-left text-xs transition-all ${
+                            checked
+                              ? "border-signal/50 bg-signal/10 text-[#F5F5F5]"
+                              : "border-white/[0.06] bg-[#121215] text-[#A1A1AA]"
+                          }`}
+                        >
+                          <span>{PERMISSION_LABELS[perm].pt}</span>
+                          <span
+                            className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full ${
+                              checked ? "bg-signal text-[#0B0B0C]" : "bg-white/[0.06]"
+                            }`}
+                          >
+                            {checked && <Check className="h-3 w-3" />}
+                          </span>
+                        </button>
+                      );
+                    }
+                  )}
+                </div>
               </div>
             )}
-
-            <button
-              type="button"
-              onClick={handleSaveUserPerms}
-              className="w-full rounded-full bg-signal py-3 text-xs font-semibold text-[#0B0B0C] hover:bg-signal-hover"
-            >
-              Salvar Alterações RBAC
-            </button>
           </div>
-        </div>
-      )}
+        )}
+      </AnimatedWindowModal>
 
       {/* ==================== CONFIRM DIALOG ==================== */}
       <ConfirmDialog

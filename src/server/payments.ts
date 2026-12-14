@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import { generateId } from "@/server/crypto";
 import { appendAudit, DbOrder, DuaceDatabase, mutateDb } from "@/server/db";
+import { creditOrderToLedger } from "@/server/finance";
 import { syncBookingToGoogleCalendar } from "@/server/google-calendar";
 import { STORE_PLUGINS_CATALOG } from "@/data/store";
 
@@ -317,6 +318,9 @@ export async function finalizeOrderAsPaid(params: {
     order.paidAt = now;
     order.provider = params.provider;
     order.providerPaymentId = params.providerPaymentId;
+
+    // Automatically credit verified order revenue into Super Admin wallet ledger
+    creditOrderToLedger(db, order);
 
     // Increment coupon usage
     if (order.couponCode) {

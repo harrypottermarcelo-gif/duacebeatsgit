@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getClientIp, requireSuperAdmin } from "@/server/auth";
 import { appendAudit, mutateDb } from "@/server/db";
+import { debitRefundFromLedger } from "@/server/finance";
 
 // STRICTLY SUPER_ADMIN (DUACE) ONLY — Refund order & revoke digital entitlements
 export async function POST(
@@ -63,8 +64,13 @@ export async function POST(
     }
 
     const now = new Date().toISOString();
+    const wasPaid = order.status === "PAID";
     order.status = "REFUNDED";
     order.refundedAt = now;
+
+    if (wasPaid) {
+      debitRefundFromLedger(db, order, reason);
+    }
 
     // Immediately revoke any plugin activation keys issued for this order
     for (const lic of db.pluginLicenses) {
