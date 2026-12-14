@@ -281,7 +281,7 @@ export function AiBeatManagerPanel({
   const handleDeleteProject = async (id: string) => {
     const res = await fetch(`/api/admin/ai-beats/${id}`, { method: "DELETE" });
     if (res.ok) {
-      flash(true, "Projeto removido do AI Beat Manager.");
+      flash(true, "Projeto removido do FastPublishing.");
       setSelectedId(null);
       await loadAll();
     }
@@ -309,7 +309,7 @@ export function AiBeatManagerPanel({
   if (loading || !data) {
     return (
       <div className="rounded-2xl border border-white/10 bg-graphite p-10 text-center font-mono text-xs text-muted-dark">
-        Inicializando AI Beat Manager...
+        Inicializando FastPublishing...
       </div>
     );
   }
@@ -322,7 +322,7 @@ export function AiBeatManagerPanel({
         <div>
           <div className="inline-flex items-center gap-2 font-mono text-[10px] font-bold tracking-[0.2em] text-signal uppercase">
             <Sparkles className="h-3.5 w-3.5" />
-            <span>AI BEAT MANAGER // DSP LOCAL-FIRST + WORKFLOW AUTOMÁTICO</span>
+            <span>FASTPUBLISHING // DSP LOCAL-FIRST + WORKFLOW AUTOMÁTICO</span>
           </div>
           <h2 className="mt-1 font-display text-xl font-bold text-alabaster">
             Envie WAV ou MP3 → Análise DSP, Naming, Descrições PT/EN, Precificação &amp; Loja

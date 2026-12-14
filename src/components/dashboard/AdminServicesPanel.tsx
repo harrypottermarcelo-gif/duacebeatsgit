@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
-import { Calendar, CheckCircle2, Plug, ShieldAlert, Sliders } from "lucide-react";
+import { Calendar, CheckCircle2, ShieldAlert, Sliders } from "lucide-react";
+import { EmptyState, LoadingState, StatusBadge } from "@/components/dashboard/ui/DashboardPrimitives";
 
 interface AdminServiceReq {
   id: string;
@@ -33,13 +34,6 @@ interface AdminBooking {
   calendarSyncStatus: string;
 }
 
-interface Integrations {
-  mercadoPagoConfigured: boolean;
-  stripeConfigured: boolean;
-  googleCalendarConfigured: boolean;
-  resendConfigured: boolean;
-}
-
 export function AdminServicesPanel({
   view = "ALL",
 }: {
@@ -47,7 +41,6 @@ export function AdminServicesPanel({
 }) {
   const [services, setServices] = useState<AdminServiceReq[]>([]);
   const [bookings, setBookings] = useState<AdminBooking[]>([]);
-  const [integrations, setIntegrations] = useState<Integrations | null>(null);
   const [loading, setLoading] = useState(true);
   const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null);
 
@@ -58,7 +51,6 @@ export function AdminServicesPanel({
       const data = await res.json();
       setServices(data.serviceRequests || []);
       setBookings(data.bookings || []);
-      setIntegrations(data.integrations || null);
     } finally {
       setLoading(false);
     }
@@ -89,21 +81,17 @@ export function AdminServicesPanel({
   };
 
   if (loading) {
-    return (
-      <div className="rounded-2xl border border-white/10 bg-graphite p-8 text-center font-mono text-xs text-muted-dark">
-        Carregando serviços, agendamentos e integrações...
-      </div>
-    );
+    return <LoadingState label="Carregando solicitações e agenda..." />;
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {notice && (
         <div
-          className={`flex items-center gap-2 rounded-xl border px-4 py-3 text-xs font-medium ${
+          className={`flex items-center gap-2 rounded-xl border px-3.5 py-2.5 text-xs font-medium ${
             notice.ok
-              ? "border-emerald-500/35 bg-emerald-500/15 text-emerald-200"
-              : "border-red-500/35 bg-red-500/15 text-red-200"
+              ? "border-emerald-500/25 bg-emerald-500/10 text-emerald-200"
+              : "border-red-500/25 bg-red-500/10 text-red-200"
           }`}
         >
           {notice.ok ? <CheckCircle2 className="h-4 w-4" /> : <ShieldAlert className="h-4 w-4" />}
@@ -111,164 +99,123 @@ export function AdminServicesPanel({
         </div>
       )}
 
-      {/* Real External Integrations Health */}
-      {view !== "MIX_MASTER" && integrations && (
-        <div className="rounded-2xl border border-white/10 bg-graphite p-5">
-          <div className="flex items-center gap-2 font-mono text-[10px] font-semibold tracking-[0.2em] text-signal uppercase">
-            <Plug className="h-3.5 w-3.5" />
-            <span>Status Real das Integrações (.env.local)</span>
+      {/* Mix & Master Requests */}
+      {view !== "BOOKINGS" && (
+        <div className="rounded-2xl border border-white/[0.07] bg-[#111113] p-4 sm:p-5">
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#1A1A1D] text-[#FAFAFA]">
+              <Sliders className="h-4 w-4" />
+            </span>
+            <div>
+              <h3 className="text-sm font-semibold text-[#FAFAFA]">
+                Mix &amp; Master ({services.length})
+              </h3>
+            </div>
           </div>
-          <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {[
-              {
-                name: "Mercado Pago (PIX / BRL)",
-                ok: integrations.mercadoPagoConfigured,
-                env: "MERCADO_PAGO_ACCESS_TOKEN",
-              },
-              {
-                name: "Stripe (USD / Global)",
-                ok: integrations.stripeConfigured,
-                env: "STRIPE_SECRET_KEY",
-              },
-              {
-                name: "Google Calendar API",
-                ok: integrations.googleCalendarConfigured,
-                env: "GOOGLE_CALENDAR_ID",
-              },
-              {
-                name: "Resend (E-mail)",
-                ok: integrations.resendConfigured,
-                env: "RESEND_API_KEY",
-              },
-            ].map((item) => (
-              <div
-                key={item.name}
-                className="rounded-xl border border-white/10 bg-obsidian p-3.5"
-              >
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold text-alabaster">{item.name}</span>
-                  <span
-                    className={`rounded-full px-2 py-0.5 font-mono text-[9px] font-bold uppercase ${
-                      item.ok
-                        ? "bg-emerald-500/20 text-emerald-300"
-                        : "bg-amber-500/20 text-amber-300"
-                    }`}
+
+          <div className="mt-4 space-y-2.5">
+            {services.length === 0 ? (
+              <EmptyState
+                icon={<Sliders className="h-4 w-4" />}
+                title="Sem solicitações de Mix & Master"
+                description="Pedidos enviados em /services aparecerão aqui."
+              />
+            ) : (
+              services.map((s) => (
+                <div
+                  key={s.id}
+                  className="flex flex-col justify-between gap-3 rounded-xl border border-white/[0.06] bg-[#0D0D0F] p-3.5 text-xs sm:flex-row sm:items-center"
+                >
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      <span className="truncate font-semibold text-[#FAFAFA]">
+                        {s.projectTitle}
+                      </span>
+                      <StatusBadge
+                        status={s.status === "DELIVERED" ? "success" : "neutral"}
+                        label={s.status}
+                      />
+                    </div>
+                    <div className="mt-0.5 truncate text-[11px] text-[#71717A]">
+                      {s.packageName} • {s.clientName} • {s.currency} {s.amount}
+                    </div>
+                  </div>
+                  <select
+                    value={s.status}
+                    onChange={(e) => updateStatus("SERVICE_REQUEST", s.id, e.target.value)}
+                    className="rounded-lg border border-white/[0.08] bg-[#18181B] px-2.5 py-1.5 text-[11px] text-[#FAFAFA]"
                   >
-                    {item.ok ? "Ativo" : "Aguardando Chave"}
-                  </span>
+                    <option value="AWAITING_PAYMENT">Aguardando Pgto</option>
+                    <option value="IN_PROGRESS">Em Produção</option>
+                    <option value="IN_REVIEW">Em Revisão</option>
+                    <option value="DELIVERED">Entregue</option>
+                    <option value="CANCELLED">Cancelado</option>
+                  </select>
                 </div>
-                <code className="mt-2 block truncate font-mono text-[10px] text-muted-dark">
-                  {item.env}
-                </code>
-              </div>
-            ))}
+              ))
+            )}
           </div>
         </div>
       )}
 
-      {/* Bookings (Studio Sessions & Mentorships) */}
-      {(view === "ALL" || view === "BOOKINGS") && (
-      <div className="rounded-2xl border border-white/[0.08] bg-[#19191E] p-6">
-        <div className="flex items-center gap-2 font-display text-lg font-bold text-alabaster">
-          <Calendar className="h-4 w-4 text-signal" />
-          Agendamentos de Estúdio &amp; Mentorias ({bookings.length})
-        </div>
-        {bookings.length === 0 ? (
-          <p className="mt-4 rounded-xl border border-dashed border-white/12 bg-obsidian/50 p-6 text-center text-xs text-muted-dark">
-            Nenhum agendamento registrado ainda.
-          </p>
-        ) : (
-          <div className="mt-4 space-y-3">
-            {bookings.map((b) => (
-              <div
-                key={b.id}
-                className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-white/10 bg-obsidian p-4"
-              >
-                <div>
-                  <div className="flex items-center gap-2 font-mono text-[10px] text-signal uppercase">
-                    <span>{b.category}</span>
-                    <span>•</span>
-                    <span>{b.modality}</span>
-                    <span>•</span>
-                    <span>
-                      {b.date} ({String(b.startHour).padStart(2, "0")}h–
-                      {String(b.endHour).padStart(2, "0")}h)
-                    </span>
+      {/* Studio & Mentorship Bookings */}
+      {view !== "MIX_MASTER" && (
+        <div className="rounded-2xl border border-white/[0.07] bg-[#111113] p-4 sm:p-5">
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#1A1A1D] text-[#FAFAFA]">
+              <Calendar className="h-4 w-4" />
+            </span>
+            <div>
+              <h3 className="text-sm font-semibold text-[#FAFAFA]">
+                Agenda de Estúdio &amp; Mentorias ({bookings.length})
+              </h3>
+            </div>
+          </div>
+
+          <div className="mt-4 space-y-2.5">
+            {bookings.length === 0 ? (
+              <EmptyState
+                icon={<Calendar className="h-4 w-4" />}
+                title="Agenda livre"
+                description="Sessões presenciais e mentorias reservadas aparecerão aqui."
+              />
+            ) : (
+              bookings.map((b) => (
+                <div
+                  key={b.id}
+                  className="flex flex-col justify-between gap-3 rounded-xl border border-white/[0.06] bg-[#0D0D0F] p-3.5 text-xs sm:flex-row sm:items-center"
+                >
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      <span className="font-mono text-[#FAFAFA]">
+                        {b.date} • {String(b.startHour).padStart(2, "0")}h–
+                        {String(b.endHour).padStart(2, "0")}h
+                      </span>
+                      <StatusBadge
+                        status={b.status === "CONFIRMED" ? "success" : "neutral"}
+                        label={b.status}
+                      />
+                    </div>
+                    <div className="mt-0.5 truncate text-[11px] text-[#71717A]">
+                      {b.optionName} • {b.clientName} ({b.clientWhatsapp})
+                    </div>
                   </div>
-                  <div className="mt-1 font-display text-base font-bold text-alabaster">
-                    {b.optionName} — {b.clientName}
-                  </div>
-                  <div className="font-mono text-[10px] text-muted-dark">
-                    {b.clientEmail} • {b.clientWhatsapp} • Calendar: {b.calendarSyncStatus}
-                  </div>
-                </div>
-                <div className="flex items-center gap-2">
                   <select
                     value={b.status}
                     onChange={(e) => updateStatus("BOOKING", b.id, e.target.value)}
-                    className="rounded-lg border border-white/15 bg-graphite px-3 py-1.5 font-mono text-xs text-alabaster outline-none"
+                    className="rounded-lg border border-white/[0.08] bg-[#18181B] px-2.5 py-1.5 text-[11px] text-[#FAFAFA]"
                   >
-                    <option value="PENDING_PAYMENT">PENDING_PAYMENT</option>
-                    <option value="CONFIRMED">CONFIRMED</option>
-                    <option value="COMPLETED">COMPLETED</option>
-                    <option value="CANCELLED">CANCELLED</option>
+                    <option value="PENDING_PAYMENT">Aguardando Pgto</option>
+                    <option value="CONFIRMED">Confirmado</option>
+                    <option value="COMPLETED">Concluído</option>
+                    <option value="CANCELLED">Cancelado</option>
                   </select>
                 </div>
-              </div>
-            ))}
+              ))
+            )}
           </div>
-        )}
-      </div>
-      )}
-
-      {/* Mix & Master Requests */}
-      {(view === "ALL" || view === "MIX_MASTER") && (
-      <div className="rounded-2xl border border-white/[0.08] bg-[#19191E] p-6">
-        <div className="flex items-center gap-2 font-display text-lg font-bold text-alabaster">
-          <Sliders className="h-4 w-4 text-signal" />
-          Projetos de Mix &amp; Master ({services.length})
         </div>
-        {services.length === 0 ? (
-          <p className="mt-4 rounded-xl border border-dashed border-white/12 bg-obsidian/50 p-6 text-center text-xs text-muted-dark">
-            Nenhum pedido de Mix &amp; Master recebido ainda.
-          </p>
-        ) : (
-          <div className="mt-4 space-y-3">
-            {services.map((s) => (
-              <div
-                key={s.id}
-                className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-white/10 bg-obsidian p-4"
-              >
-                <div>
-                  <div className="font-mono text-[10px] text-signal uppercase">
-                    {s.packageName} • {s.currency} {s.amount}
-                  </div>
-                  <div className="mt-1 font-display text-base font-bold text-alabaster">
-                    {s.projectTitle} — {s.clientName}
-                  </div>
-                  <div className="font-mono text-[10px] text-muted-dark">
-                    {s.clientEmail}{" "}
-                    {s.uploadedFileName ? `• Arquivo: ${s.uploadedFileName}` : ""}
-                  </div>
-                </div>
-                <select
-                  value={s.status}
-                  onChange={(e) => updateStatus("SERVICE_REQUEST", s.id, e.target.value)}
-                  className="rounded-lg border border-white/15 bg-graphite px-3 py-1.5 font-mono text-xs text-alabaster outline-none"
-                >
-                  <option value="AWAITING_PAYMENT">AWAITING_PAYMENT</option>
-                  <option value="IN_PROGRESS">IN_PROGRESS</option>
-                  <option value="IN_REVIEW">IN_REVIEW</option>
-                  <option value="DELIVERED">DELIVERED</option>
-                  <option value="CANCELLED">CANCELLED</option>
-                </select>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
       )}
     </div>
   );
 }
-

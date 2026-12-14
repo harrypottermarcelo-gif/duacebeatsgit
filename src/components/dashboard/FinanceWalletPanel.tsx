@@ -497,128 +497,91 @@ export function FinanceWalletPanel({ onBalanceChanged }: { onBalanceChanged?: ()
         </div>
       </div>
 
-      {/* Bottom Clean 2-Column Layout: Direct Gateways + Top Selling */}
-      <div className="grid gap-4 lg:grid-cols-2">
-        {/* DIRECT PAYMENT GATEWAYS (Money goes straight to DUACE's gateway accounts!) */}
-        <div className="rounded-2xl border border-white/[0.07] bg-[#111113] p-5">
-          <div className="flex items-center justify-between">
-            <h3 className="text-sm font-semibold text-[#FAFAFA]">
-              Recebimento Direto (Gateways)
-            </h3>
-            <span className="text-[11px] text-[#71717A]">Dinheiro cai direto na conta</span>
-          </div>
-
-          <div className="mt-4 space-y-2.5">
-            {/* Mercado Pago */}
-            <div className="flex items-center justify-between gap-3 rounded-xl border border-white/[0.06] bg-[#0D0D0F] p-3.5">
-              <div className="flex min-w-0 items-center gap-3">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#1A1A1D] text-[#FAFAFA]">
-                  <QrCode className="h-4 w-4" />
-                </span>
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs font-semibold text-[#FAFAFA]">Mercado Pago</span>
-                    <StatusBadge
-                      status={gateways?.mercadoPago.connected ? "success" : "neutral"}
-                      label={gateways?.mercadoPago.connected ? "Ativo" : "Desconectado"}
-                    />
-                  </div>
-                  <div className="truncate text-[11px] text-[#71717A]">
-                    PIX instantâneo &amp; Cartão BR
-                  </div>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setEditingGw("MERCADO_PAGO")}
-                className="shrink-0 rounded-lg border border-white/[0.1] bg-[#18181B] px-3 py-1.5 text-[11px] font-medium text-[#FAFAFA] hover:bg-[#222226]"
-              >
-                {gateways?.mercadoPago.connected ? "Gerenciar" : "Conectar"}
-              </button>
+      {/* Bottom Clean Bento Blocks: 3 Direct Gateway Icon-Blocks + Compact Top Selling */}
+      <div className="space-y-4">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          {/* Mercado Pago Icon Block */}
+          <button
+            type="button"
+            onClick={() => setEditingGw("MERCADO_PAGO")}
+            className="group flex flex-col justify-between rounded-2xl border border-white/[0.07] bg-[#111113] p-4 text-left transition-colors hover:border-white/[0.16] hover:bg-[#151518]"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#1A1A1D] text-[#FAFAFA] group-hover:text-signal">
+                <QrCode className="h-5 w-5" />
+              </span>
+              <StatusBadge
+                status={gateways?.mercadoPago.connected ? "success" : "neutral"}
+                label={gateways?.mercadoPago.connected ? "Ativo" : "Conectar"}
+              />
             </div>
-
-            {/* Stripe */}
-            <div className="flex items-center justify-between gap-3 rounded-xl border border-white/[0.06] bg-[#0D0D0F] p-3.5">
-              <div className="flex min-w-0 items-center gap-3">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#1A1A1D] text-[#FAFAFA]">
-                  <CreditCard className="h-4 w-4" />
-                </span>
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs font-semibold text-[#FAFAFA]">Stripe Global</span>
-                    <StatusBadge
-                      status={gateways?.stripe.connected ? "success" : "neutral"}
-                      label={gateways?.stripe.connected ? "Ativo" : "Desconectado"}
-                    />
-                  </div>
-                  <div className="truncate text-[11px] text-[#71717A]">
-                    Cartão Internacional (USD / BRL)
-                  </div>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setEditingGw("STRIPE")}
-                className="shrink-0 rounded-lg border border-white/[0.1] bg-[#18181B] px-3 py-1.5 text-[11px] font-medium text-[#FAFAFA] hover:bg-[#222226]"
-              >
-                {gateways?.stripe.connected ? "Gerenciar" : "Conectar"}
-              </button>
+            <div className="mt-4">
+              <div className="text-sm font-semibold text-[#FAFAFA]">Mercado Pago</div>
+              <div className="mt-0.5 text-[11px] text-[#71717A]">PIX &amp; Cartão Brasil</div>
             </div>
+          </button>
 
-            {/* Crypto Gateway / Wallet */}
-            <div className="flex items-center justify-between gap-3 rounded-xl border border-white/[0.06] bg-[#0D0D0F] p-3.5">
-              <div className="flex min-w-0 items-center gap-3">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#1A1A1D] text-[#FAFAFA]">
-                  <Bitcoin className="h-4 w-4" />
-                </span>
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs font-semibold text-[#FAFAFA]">Crypto Gateway</span>
-                    <StatusBadge
-                      status={gateways?.crypto.connected ? "success" : "neutral"}
-                      label={gateways?.crypto.connected ? gateways.crypto.payoutAsset : "Desconectado"}
-                    />
-                  </div>
-                  <div className="truncate text-[11px] text-[#71717A]">
-                    {gateways?.crypto.walletAddress
-                      ? `${gateways.crypto.payoutNetwork} • ${gateways.crypto.walletAddress.slice(0, 8)}...${gateways.crypto.walletAddress.slice(-6)}`
-                      : "USDT, USDC, BTC, ETH ou SOL direto na Wallet"}
-                  </div>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setEditingGw("CRYPTO")}
-                className="shrink-0 rounded-lg border border-white/[0.1] bg-[#18181B] px-3 py-1.5 text-[11px] font-medium text-[#FAFAFA] hover:bg-[#222226]"
-              >
-                {gateways?.crypto.connected ? "Gerenciar" : "Conectar"}
-              </button>
+          {/* Stripe Icon Block */}
+          <button
+            type="button"
+            onClick={() => setEditingGw("STRIPE")}
+            className="group flex flex-col justify-between rounded-2xl border border-white/[0.07] bg-[#111113] p-4 text-left transition-colors hover:border-white/[0.16] hover:bg-[#151518]"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#1A1A1D] text-[#FAFAFA] group-hover:text-signal">
+                <CreditCard className="h-5 w-5" />
+              </span>
+              <StatusBadge
+                status={gateways?.stripe.connected ? "success" : "neutral"}
+                label={gateways?.stripe.connected ? "Ativo" : "Conectar"}
+              />
             </div>
-          </div>
+            <div className="mt-4">
+              <div className="text-sm font-semibold text-[#FAFAFA]">Stripe Global</div>
+              <div className="mt-0.5 text-[11px] text-[#71717A]">Cartão USD / Exterior</div>
+            </div>
+          </button>
+
+          {/* Crypto Wallet Icon Block */}
+          <button
+            type="button"
+            onClick={() => setEditingGw("CRYPTO")}
+            className="group flex flex-col justify-between rounded-2xl border border-white/[0.07] bg-[#111113] p-4 text-left transition-colors hover:border-white/[0.16] hover:bg-[#151518]"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#1A1A1D] text-[#FAFAFA] group-hover:text-signal">
+                <Bitcoin className="h-5 w-5" />
+              </span>
+              <StatusBadge
+                status={gateways?.crypto.connected ? "success" : "neutral"}
+                label={gateways?.crypto.connected ? gateways.crypto.payoutAsset : "Conectar"}
+              />
+            </div>
+            <div className="mt-4">
+              <div className="text-sm font-semibold text-[#FAFAFA]">Crypto Wallet</div>
+              <div className="mt-0.5 truncate text-[11px] text-[#71717A]">
+                {gateways?.crypto.walletAddress
+                  ? `${gateways.crypto.payoutNetwork} • ${gateways.crypto.walletAddress.slice(0, 8)}...`
+                  : "USDT, BTC, ETH ou SOL"}
+              </div>
+            </div>
+          </button>
         </div>
 
-        {/* TOP SELLING & CONCISE INSIGHTS */}
-        <div className="rounded-2xl border border-white/[0.07] bg-[#111113] p-5">
+        {/* Compact Top Selling Block */}
+        <div className="rounded-2xl border border-white/[0.07] bg-[#111113] p-4 sm:p-5">
           <div className="flex items-center justify-between">
-            <h3 className="text-sm font-semibold text-[#FAFAFA]">Mais Vendidos &amp; Análise</h3>
+            <h3 className="text-xs font-semibold text-[#A1A1AA]">Mais Vendidos</h3>
             <TrendingUp className="h-4 w-4 text-[#52525B]" />
           </div>
 
           {analytics.topProducts.length === 0 ? (
-            <div className="mt-4 space-y-2">
-              {analytics.insights.slice(0, 2).map((ins) => (
-                <div
-                  key={ins.id}
-                  className="rounded-xl border border-white/[0.06] bg-[#0D0D0F] p-3.5 text-xs"
-                >
-                  <div className="font-medium text-[#FAFAFA]">{ins.title}</div>
-                  <p className="mt-1 text-[11px] leading-relaxed text-[#71717A]">{ins.detail}</p>
-                </div>
-              ))}
-            </div>
+            <p className="mt-3 text-xs text-[#71717A]">
+              Nenhuma venda liquidada neste mês ainda. Conecte um gateway acima para receber direto na conta.
+            </p>
           ) : (
-            <div className="mt-4 space-y-2">
-              {analytics.topProducts.slice(0, 5).map((item) => (
+            <div className="mt-3 grid gap-2 sm:grid-cols-2">
+              {analytics.topProducts.slice(0, 6).map((item) => (
                 <div
                   key={item.productId}
                   className="flex items-center justify-between gap-3 rounded-xl border border-white/[0.06] bg-[#0D0D0F] px-3.5 py-2.5 text-xs"
