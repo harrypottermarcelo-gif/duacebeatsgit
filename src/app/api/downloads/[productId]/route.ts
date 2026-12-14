@@ -58,9 +58,14 @@ export async function GET(
     );
   }
 
-  // Prevent path traversal
-  const safeName = path.basename(product.privateFileKey);
-  const fullPath = path.join(process.cwd(), "data", "private-uploads", safeName);
+  // Prevent path traversal while supporting private-uploads/ and private-uploads/ai-beats/
+  const privRoot = path.resolve(process.cwd(), "data", "private-uploads");
+  const normalizedKey = product.privateFileKey.replace(/\\/g, "/").replace(/^\/+/, "");
+  const fullPath = path.resolve(privRoot, normalizedKey);
+  if (!fullPath.startsWith(privRoot + path.sep)) {
+    return NextResponse.json({ error: "Caminho de arquivo inválido." }, { status: 400 });
+  }
+  const safeName = path.basename(fullPath);
 
   try {
     const bytes = await fs.readFile(fullPath);

@@ -118,21 +118,34 @@ export async function POST(
       ? db.products.find((pr) => pr.id === p.publishedProductId)
       : undefined;
 
+    const resolvedAudioKind =
+      p.audioKind === "TRILHA" || p.audioKind === "JINGLE" ? p.audioKind : "INSTRUMENTAL";
+    const audioKindLabel =
+      resolvedAudioKind === "TRILHA"
+        ? "Trilha Sonora"
+        : resolvedAudioKind === "JINGLE"
+          ? "Jingle Comercial"
+          : "Instrumental";
+
     if (!product) {
       const baseSlug = slugify(p.chosenTitle) || "beat";
       let slug = baseSlug;
       let n = 2;
       while (db.products.some((pr) => pr.slug === slug)) slug = `${baseSlug}-${n++}`;
 
+      const mergedTags = Array.from(
+        new Set([...(p.copy?.tags || []), audioKindLabel])
+      );
+
       product = {
         id: generateId("prd"),
         slug,
-        type: "BEAT",
+        type: resolvedAudioKind,
         title: p.chosenTitle.trim(),
         category: p.selectedCategory || p.analysis?.probableGenre || "Trap",
-        tags: p.copy?.tags || [],
-        descriptionPt: p.copy?.commercialDescPt || `Beat produzido por DUACE (${p.selectedBpm} BPM).`,
-        descriptionEn: p.copy?.commercialDescEn || `Instrumental produced by DUACE (${p.selectedBpm} BPM).`,
+        tags: mergedTags,
+        descriptionPt: p.copy?.commercialDescPt || `${audioKindLabel} produzido por DUACE (${p.selectedBpm} BPM).`,
+        descriptionEn: p.copy?.commercialDescEn || `${audioKindLabel} produced by DUACE (${p.selectedBpm} BPM).`,
         priceBrl,
         priceUsd,
         promoPriceBrl: null,
@@ -141,7 +154,12 @@ export async function POST(
         musicalKey: p.selectedKey ?? (p.analysis ? `${p.analysis.musicalKey} ${p.analysis.scale}` : null),
         coverUrl: p.coverUrl,
         privateFileKey: p.privateMasterKey,
-        licenseSummary: "Basic / Premium / Unlimited / Exclusive",
+        licenseSummary:
+          resolvedAudioKind === "JINGLE"
+            ? "Licença Comercial / Exclusiva de Jingle"
+            : resolvedAudioKind === "TRILHA"
+              ? "Licença Sync / Trilha Audiovisual"
+              : "Basic / Premium / Unlimited / Exclusive",
         published: true,
         featured: false,
         salesCount: 0,
@@ -152,6 +170,7 @@ export async function POST(
       db.products.unshift(product);
       p.publishedProductId = product.id;
     } else {
+      product.type = resolvedAudioKind;
       product.title = p.chosenTitle.trim();
       product.category = p.selectedCategory;
       product.priceBrl = priceBrl;
@@ -160,7 +179,7 @@ export async function POST(
       product.musicalKey = p.selectedKey;
       product.descriptionPt = p.copy?.commercialDescPt || product.descriptionPt;
       product.descriptionEn = p.copy?.commercialDescEn || product.descriptionEn;
-      product.tags = p.copy?.tags || product.tags;
+      product.tags = Array.from(new Set([...(p.copy?.tags || product.tags), audioKindLabel]));
       product.published = true;
       product.updatedAt = now;
     }
@@ -187,7 +206,7 @@ export async function POST(
       action: "AI_BEAT_PUBLISHED_TO_STORE",
       entityType: "PRODUCT",
       entityId: product.id,
-      details: `Beat "${product.title}" (${product.bpm} BPM, ${product.musicalKey}) aprovado no AI Beat Manager e publicado na loja.`,
+      details: `${audioKindLabel} "${product.title}" (${product.bpm} BPM, ${product.musicalKey}) aprovado no FastBeatPublishing e publicado na loja.`,
       ip: getClientIp(req),
     });
 

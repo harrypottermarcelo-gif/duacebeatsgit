@@ -55,7 +55,10 @@ import {
 import type { GlobalSearchItem } from "@/components/dashboard/ui/GlobalSearchModal";
 import { LicenseTiersEditor } from "@/components/dashboard/LicenseTiersEditor";
 import { AdminServicesPanel } from "@/components/dashboard/AdminServicesPanel";
-import { AiBeatManagerPanel } from "@/components/dashboard/AiBeatManagerPanel";
+import {
+  CreateProductMode,
+  CreateProductStudio,
+} from "@/components/dashboard/CreateProductStudio";
 import { MultichannelPublishingPanel } from "@/components/dashboard/MultichannelPublishingPanel";
 import { FinanceWalletPanel } from "@/components/dashboard/FinanceWalletPanel";
 import { MyAccountSettingsPanel } from "@/components/dashboard/MyAccountSettingsPanel";
@@ -70,8 +73,8 @@ import {
 } from "@/server/rbac";
 
 type PillarId = "home" | "studio" | "store" | "commercial" | "system" | "my-settings";
-type StudioSub = "hub" | "ai-manager" | "publishing" | "ai-costs";
-type StoreSub = "catalog" | "licenses" | "marketing";
+type StudioSub = "hub" | "publishing";
+type StoreSub = "create" | "catalog" | "licenses" | "marketing";
 type CommercialSub = "finance" | "orders" | "schedule";
 type SystemSub = "users" | "audit";
 
@@ -85,6 +88,20 @@ const USER_WIZARD_STEPS: WizardStep[] = [
   { id: "account", label: "Dados de Acesso" },
   { id: "role", label: "Nível RBAC" },
 ];
+
+const PRODUCT_TYPE_LABEL: Record<string, string> = {
+  BEAT: "Beat",
+  INSTRUMENTAL: "Instrumental",
+  TRILHA: "Trilha",
+  JINGLE: "Jingle",
+  EBOOK: "E-book",
+  COURSE: "Curso",
+  SOUND_KIT: "Drumkit / Kit",
+  SAMPLE_PACK: "Sample Pack",
+  PRESET: "Preset",
+  PLUGIN: "Plugin",
+  OTHER: "Digital",
+};
 
 const PRODUCT_TYPE_CARDS = [
   { id: "BEAT", label: "Beat", desc: "Instrumental com licenças" },
@@ -200,8 +217,17 @@ export function SuperAdminDashboard({ initialUser }: { initialUser: AuthUser }) 
   const [pillar, setPillar] = useState<PillarId>("home");
   const [studioSub, setStudioSub] = useState<StudioSub>("hub");
   const [storeSub, setStoreSub] = useState<StoreSub>("catalog");
+  const [createProductMode, setCreateProductMode] = useState<CreateProductMode>("FAST_BEAT");
+  const [createProductSeed, setCreateProductSeed] = useState(0);
   const [commercialSub, setCommercialSub] = useState<CommercialSub>("finance");
   const [systemSub, setSystemSub] = useState<SystemSub>("users");
+
+  const openCreateProduct = (mode: CreateProductMode = "FAST_BEAT") => {
+    setCreateProductMode(mode);
+    setCreateProductSeed((s) => s + 1);
+    setPillar("store");
+    setStoreSub("create");
+  };
 
   const [overview, setOverview] = useState<OverviewData | null>(null);
   const [users, setUsers] = useState<AuthUser[]>([]);
@@ -605,16 +631,6 @@ export function SuperAdminDashboard({ initialUser }: { initialUser: AuthUser }) 
           },
         },
         {
-          id: "sub-ai",
-          label: "FastPublishing",
-          icon: <Zap className="h-3.5 w-3.5" />,
-          active: pillar === "studio" && studioSub === "ai-manager",
-          onSelect: () => {
-            setPillar("studio");
-            setStudioSub("ai-manager");
-          },
-        },
-        {
           id: "sub-pub",
           label: "Publicação YT/IG",
           icon: <Radio className="h-3.5 w-3.5" />,
@@ -622,16 +638,6 @@ export function SuperAdminDashboard({ initialUser }: { initialUser: AuthUser }) 
           onSelect: () => {
             setPillar("studio");
             setStudioSub("publishing");
-          },
-        },
-        {
-          id: "sub-costs",
-          label: "Custos IA",
-          icon: <DollarSign className="h-3.5 w-3.5" />,
-          active: pillar === "studio" && studioSub === "ai-costs",
-          onSelect: () => {
-            setPillar("studio");
-            setStudioSub("ai-costs");
           },
         },
       ],
@@ -644,6 +650,13 @@ export function SuperAdminDashboard({ initialUser }: { initialUser: AuthUser }) 
       icon: <Store className="h-[17px] w-[17px]" />,
       badge: products.length,
       subItems: [
+        {
+          id: "sub-create-product",
+          label: "Criar Novo Produto",
+          icon: <Plus className="h-3.5 w-3.5" />,
+          active: pillar === "store" && storeSub === "create",
+          onSelect: () => openCreateProduct("FAST_BEAT"),
+        },
         {
           id: "sub-catalog",
           label: "Catálogo & Produtos",
@@ -763,16 +776,31 @@ export function SuperAdminDashboard({ initialUser }: { initialUser: AuthUser }) 
   const searchItems: GlobalSearchItem[] = useMemo(() => {
     const navShortcuts: GlobalSearchItem[] = [
       {
-        id: "nav-ai-beat",
-        category: "Área Criativa",
-        title: "FastPublishing — Enviar Novo Beat",
-        subtitle: "Upload WAV/MP3, DSP, Naming, Capas e Vídeo MP4",
-        keywords: ["fastpublishing", "beat", "upload", "wav", "mp3", "dsp", "capa", "video", "reels", "ia"],
+        id: "nav-create-product",
+        category: "Minha Loja",
+        title: "Criar Novo Produto — FastBeatPublishing & Digitais",
+        subtitle: "Instrumental, Trilha, Jingle, E-books, Cursos, Drumkits, Presets e Plugins",
+        keywords: [
+          "criar",
+          "novo produto",
+          "fastbeatpublishing",
+          "fastpublishing",
+          "beat",
+          "instrumental",
+          "trilha",
+          "jingle",
+          "ebook",
+          "curso",
+          "drumkit",
+          "pack",
+          "preset",
+          "plugin",
+          "upload",
+          "wav",
+          "mp3",
+        ],
         icon: <Zap className="h-4 w-4" />,
-        onSelect: () => {
-          setPillar("studio");
-          setStudioSub("ai-manager");
-        },
+        onSelect: () => openCreateProduct("FAST_BEAT"),
       },
       {
         id: "nav-publishing",
@@ -787,23 +815,11 @@ export function SuperAdminDashboard({ initialUser }: { initialUser: AuthUser }) 
         },
       },
       {
-        id: "nav-ai-costs",
-        category: "Navegação & Ações",
-        title: "Custos de IA & Limites Mensais",
-        subtitle: "Orçamento, privacidade e regras de precificação",
-        keywords: ["custo", "ia", "orcamento", "limite", "gemini", "openai"],
-        icon: <DollarSign className="h-4 w-4" />,
-        onSelect: () => {
-          setPillar("studio");
-          setStudioSub("ai-costs");
-        },
-      },
-      {
         id: "nav-catalog",
-        category: "Navegação & Ações",
-        title: "Catálogo & Novo Produto no Marketplace",
-        subtitle: "Beats, Plugins, Sound Kits, Sample Packs e Presets",
-        keywords: ["loja", "produto", "beat", "plugin", "sound kit", "cadastrar"],
+        category: "Minha Loja",
+        title: "Catálogo & Produtos na Minha Loja",
+        subtitle: "Gerenciar itens publicados, preços e visibilidade",
+        keywords: ["loja", "catalogo", "produto", "beat", "plugin", "ebook", "curso", "drumkit"],
         icon: <Disc3 className="h-4 w-4" />,
         onSelect: () => {
           setPillar("store");
@@ -981,13 +997,10 @@ export function SuperAdminDashboard({ initialUser }: { initialUser: AuthUser }) 
     }
     list.push({
       id: "notif-dsp",
-      title: "FastPublishing DSP & FFmpeg",
-      detail: "Análise local WAV/MP3, capas PNG e renderizador MP4 operando a US$ 0,00.",
+      title: "FastBeatPublishing DSP & FFmpeg",
+      detail: "Análise local WAV/MP3 para Instrumental, Trilha e Jingle pronta em Minha Loja → Criar Novo Produto.",
       tone: "success",
-      onClick: () => {
-        setPillar("studio");
-        setStudioSub("ai-manager");
-      },
+      onClick: () => openCreateProduct("FAST_BEAT"),
     });
     return list;
   }, [integrations]);
@@ -999,11 +1012,10 @@ export function SuperAdminDashboard({ initialUser }: { initialUser: AuthUser }) 
   // Contextual Pillar + Sub-page Titles (clean breadcrumb-free header since menu controls sub-pages)
   const studioTitleMap: Record<StudioSub, string> = {
     hub: "Aplicativos",
-    "ai-manager": "Aplicativos — FastPublishing",
     publishing: "Aplicativos — Publicação YT/IG",
-    "ai-costs": "Aplicativos — Custos IA",
   };
   const storeTitleMap: Record<StoreSub, string> = {
+    create: "Minha Loja — Criar Novo Produto",
     catalog: "Minha Loja — Catálogo & Produtos",
     licenses: "Minha Loja — Licenças & Contratos",
     marketing: "Minha Loja — Cupons & Banners",
@@ -1040,7 +1052,7 @@ export function SuperAdminDashboard({ initialUser }: { initialUser: AuthUser }) 
             className="object-cover"
           />
           <span className="absolute left-3 top-3 rounded-full bg-black/75 px-2.5 py-1 font-mono text-[10px] font-semibold text-signal backdrop-blur-md">
-            {inspectedProduct.type}
+            {PRODUCT_TYPE_LABEL[inspectedProduct.type] || inspectedProduct.type}
           </span>
         </div>
         <div className="p-4">
@@ -1191,29 +1203,22 @@ export function SuperAdminDashboard({ initialUser }: { initialUser: AuthUser }) 
         <div className="mt-3 space-y-2">
           <button
             type="button"
-            onClick={() => {
-              setPillar("studio");
-              setStudioSub("ai-manager");
-            }}
+            onClick={() => openCreateProduct("FAST_BEAT")}
             className="flex w-full items-center justify-between rounded-xl bg-signal px-3.5 py-2.5 text-xs font-semibold text-[#0B0B0C] transition-colors hover:bg-signal-hover"
           >
             <span className="flex items-center gap-2">
-              <Sparkles className="h-3.5 w-3.5" /> Subir Novo Beat (IA)
+              <Sparkles className="h-3.5 w-3.5" /> FastBeatPublishing (IA)
             </span>
             <ArrowUpRight className="h-3.5 w-3.5" />
           </button>
 
           <button
             type="button"
-            onClick={() => {
-              setPillar("store");
-              setStoreSub("catalog");
-              setShowNewProduct(true);
-            }}
+            onClick={() => openCreateProduct("DRUMKIT_PACK")}
             className="flex w-full items-center justify-between rounded-xl border border-white/[0.08] bg-[#121215] px-3.5 py-2.5 text-xs font-medium text-[#F5F5F5] hover:border-white/20"
           >
             <span className="flex items-center gap-2">
-              <Plus className="h-3.5 w-3.5 text-signal" /> Novo Produto Digital
+              <Plus className="h-3.5 w-3.5 text-signal" /> Criar Novo Produto Digital
             </span>
             <ArrowUpRight className="h-3.5 w-3.5 text-[#71717A]" />
           </button>
@@ -1362,37 +1367,29 @@ export function SuperAdminDashboard({ initialUser }: { initialUser: AuthUser }) 
             <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
               <button
                 type="button"
-                onClick={() => {
-                  setPillar("studio");
-                  setStudioSub("ai-manager");
-                }}
+                onClick={() => openCreateProduct("FAST_BEAT")}
                 className="group flex flex-col justify-between rounded-2xl border border-white/[0.08] bg-[#111113] p-4 text-left transition-colors hover:border-signal/50 hover:bg-[#151518]"
               >
                 <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-signal/15 text-signal">
                   <Zap className="h-5 w-5" />
                 </span>
                 <div className="mt-4">
-                  <div className="text-sm font-semibold text-[#FAFAFA]">FastPublishing</div>
+                  <div className="text-sm font-semibold text-[#FAFAFA]">FastBeatPublishing</div>
                   <div className="mt-0.5 text-[11px] text-[#71717A]">Enviar Novo Beat</div>
                 </div>
               </button>
 
               <button
                 type="button"
-                onClick={() => {
-                  setPillar("store");
-                  setStoreSub("catalog");
-                  setProdWizardStep(0);
-                  setShowNewProduct(true);
-                }}
+                onClick={() => openCreateProduct("EBOOK")}
                 className="group flex flex-col justify-between rounded-2xl border border-white/[0.08] bg-[#111113] p-4 text-left transition-colors hover:border-white/[0.18] hover:bg-[#151518]"
               >
                 <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#1A1A1D] text-[#FAFAFA]">
                   <Plus className="h-5 w-5" />
                 </span>
                 <div className="mt-4">
-                  <div className="text-sm font-semibold text-[#FAFAFA]">Novo Produto</div>
-                  <div className="mt-0.5 text-[11px] text-[#71717A]">Beat, plugin ou kit</div>
+                  <div className="text-sm font-semibold text-[#FAFAFA]">Criar Novo Produto</div>
+                  <div className="mt-0.5 text-[11px] text-[#71717A]">E-books, cursos, kits e plugins</div>
                 </div>
               </button>
 
@@ -1526,7 +1523,7 @@ export function SuperAdminDashboard({ initialUser }: { initialUser: AuthUser }) 
                               {p.title}
                             </div>
                             <div className="truncate text-[11px] text-[#71717A]">
-                              {p.type} • {p.category}
+                              {PRODUCT_TYPE_LABEL[p.type] || p.type} • {p.category}
                             </div>
                           </div>
                         </div>
@@ -1548,15 +1545,12 @@ export function SuperAdminDashboard({ initialUser }: { initialUser: AuthUser }) 
                 <div className="space-y-2.5">
                   <button
                     type="button"
-                    onClick={() => {
-                      setPillar("studio");
-                      setStudioSub("ai-manager");
-                    }}
+                    onClick={() => openCreateProduct("FAST_BEAT")}
                     className="flex w-full items-center justify-between rounded-xl border border-white/[0.06] bg-[#0D0D0F] p-3 text-left hover:border-white/[0.14]"
                   >
                     <div className="flex items-center gap-2.5">
                       <Cpu className="h-4 w-4 text-emerald-400" />
-                      <span className="text-xs font-medium text-[#FAFAFA]">FastPublishing DSP</span>
+                      <span className="text-xs font-medium text-[#FAFAFA]">FastBeatPublishing DSP</span>
                     </div>
                     <StatusBadge status="success" label="Ativo" />
                   </button>
@@ -1619,7 +1613,7 @@ export function SuperAdminDashboard({ initialUser }: { initialUser: AuthUser }) 
           </div>
         )}
 
-        {/* ==================== APLICATIVOS & FASTPUBLISHING (FERRAMENTAS) ==================== */}
+        {/* ==================== APLICATIVOS (FERRAMENTAS) ==================== */}
         {pillar === "studio" && (
           <div className="space-y-5">
             {studioSub === "hub" && (
@@ -1627,13 +1621,13 @@ export function SuperAdminDashboard({ initialUser }: { initialUser: AuthUser }) 
                 {[
                   {
                     id: "app-fastpublishing",
-                    name: "FastPublishing",
-                    badge: "Ativo",
+                    name: "FastBeatPublishing",
+                    badge: "Minha Loja",
                     badgeTone: "signal" as const,
-                    desc: "Upload WAV/MP3, análise DSP (BPM/Tom), naming IA, capas PNG e vídeos MP4 automáticos.",
+                    desc: "Suba WAV/MP3 em Minha Loja → Criar Novo Produto: detecção IA de BPM, tom, nome e classificação Instrumental, Trilha ou Jingle.",
                     icon: <Zap className="h-6 w-6 text-signal" />,
-                    actionLabel: "Abrir FastPublishing",
-                    onOpen: () => setStudioSub("ai-manager"),
+                    actionLabel: "Abrir em Criar Novo Produto",
+                    onOpen: () => openCreateProduct("FAST_BEAT"),
                   },
                   {
                     id: "app-social-publisher",
@@ -1698,16 +1692,6 @@ export function SuperAdminDashboard({ initialUser }: { initialUser: AuthUser }) 
                     },
                   },
                   {
-                    id: "app-ai-costs",
-                    name: "Monitor de Custos IA",
-                    badge: "Ativo",
-                    badgeTone: "neutral" as const,
-                    desc: "Controle de gastos mensais, orçamento de APIs externas e auditoria de processamento.",
-                    icon: <DollarSign className="h-6 w-6 text-[#FAFAFA]" />,
-                    actionLabel: "Ver Custos",
-                    onOpen: () => setStudioSub("ai-costs"),
-                  },
-                  {
                     id: "app-dsp-dist",
                     name: "Distribuição Streaming",
                     badge: "Em Breve",
@@ -1762,27 +1746,24 @@ export function SuperAdminDashboard({ initialUser }: { initialUser: AuthUser }) 
               </div>
             )}
 
-            {studioSub === "ai-manager" && (
-              <AiBeatManagerPanel
-                initialSubTab="studio"
-                hideInternalTabs
-                onCatalogChanged={loadAll}
-              />
-            )}
             {studioSub === "publishing" && <MultichannelPublishingPanel />}
-            {studioSub === "ai-costs" && (
-              <AiBeatManagerPanel
-                initialSubTab="costs"
-                hideInternalTabs
-                onCatalogChanged={loadAll}
-              />
-            )}
           </div>
         )}
 
         {/* ==================== MINHA LOJA ==================== */}
         {pillar === "store" && (
           <div className="space-y-4">
+            {/* Sub 0: Criar Novo Produto (FastBeatPublishing + E-books, Cursos, Drumkits/Packs, Presets, Plugins) */}
+            {storeSub === "create" && (
+              <CreateProductStudio
+                key={`${createProductMode}-${createProductSeed}`}
+                initialMode={createProductMode}
+                onCatalogChanged={loadAll}
+                onGoToCatalog={() => setStoreSub("catalog")}
+                onNotify={notify}
+              />
+            )}
+
             {/* Sub A: Catálogo & Produtos (Ultra-Clean Mobile-First List) */}
             {storeSub === "catalog" && (
               <div className="space-y-4">
@@ -1800,14 +1781,11 @@ export function SuperAdminDashboard({ initialUser }: { initialUser: AuthUser }) 
 
                   <button
                     type="button"
-                    onClick={() => {
-                      setProdWizardStep(0);
-                      setShowNewProduct(true);
-                    }}
+                    onClick={() => openCreateProduct("FAST_BEAT")}
                     className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-[#FAFAFA] px-3.5 py-2 text-xs font-semibold text-[#09090B] hover:bg-white"
                   >
                     <Plus className="h-3.5 w-3.5" />
-                    Novo Produto
+                    Criar Novo Produto
                   </button>
                 </div>
 
@@ -1850,7 +1828,7 @@ export function SuperAdminDashboard({ initialUser }: { initialUser: AuthUser }) 
                               </span>
                             </div>
                             <div className="mt-0.5 truncate text-[11px] text-[#71717A]">
-                              {p.type} • {p.bpm ? `${p.bpm} BPM` : p.category}
+                              {PRODUCT_TYPE_LABEL[p.type] || p.type} • {p.bpm ? `${p.bpm} BPM` : p.category}
                             </div>
                           </div>
                         </div>

@@ -18,11 +18,24 @@ import {
   Upload,
 } from "lucide-react";
 import type {
+  BeatAudioKind,
   DbAiBeatProject,
   DbAiCostLog,
   DbAiSettings,
   WorkflowStepStatus,
 } from "@/server/db";
+
+const AUDIO_KIND_OPTIONS: { id: BeatAudioKind; label: string; hint: string }[] = [
+  { id: "INSTRUMENTAL", label: "Instrumental", hint: "Beat p/ artistas & licenças" },
+  { id: "TRILHA", label: "Trilha", hint: "Trilha sonora / sync / audiovisual" },
+  { id: "JINGLE", label: "Jingle", hint: "Vinheta & peça comercial" },
+];
+
+const AUDIO_KIND_LABEL: Record<BeatAudioKind, string> = {
+  INSTRUMENTAL: "Instrumental",
+  TRILHA: "Trilha",
+  JINGLE: "Jingle",
+};
 import { useStore } from "@/lib/store-context";
 import { AiBeatMediaStudio } from "@/components/dashboard/AiBeatMediaStudio";
 
@@ -79,6 +92,7 @@ export function AiBeatManagerPanel({
   const [loading, setLoading] = useState(true);
 
   // Drag & Drop batch upload state
+  const [uploadAudioKind, setUploadAudioKind] = useState<BeatAudioKind>("INSTRUMENTAL");
   const [dragging, setDragging] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
@@ -86,6 +100,7 @@ export function AiBeatManagerPanel({
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Editable state for active project
+  const [editAudioKind, setEditAudioKind] = useState<BeatAudioKind>("INSTRUMENTAL");
   const [editTitle, setEditTitle] = useState("");
   const [editCategory, setEditCategory] = useState("");
   const [editBpm, setEditBpm] = useState("");
@@ -132,6 +147,7 @@ export function AiBeatManagerPanel({
 
   useEffect(() => {
     if (!activeProject) return;
+    setEditAudioKind(activeProject.audioKind || "INSTRUMENTAL");
     setEditTitle(activeProject.chosenTitle || "");
     setEditCategory(activeProject.selectedCategory || activeProject.analysis?.probableGenre || "Trap");
     setEditBpm(String(activeProject.selectedBpm ?? activeProject.analysis?.bpm ?? 130));
@@ -167,6 +183,7 @@ export function AiBeatManagerPanel({
 
     try {
       const fd = new FormData();
+      fd.append("audioKind", uploadAudioKind);
       for (const f of files) fd.append("files", f);
       const res = await fetch("/api/admin/ai-beats/upload", { method: "POST", body: fd });
       const resData = await res.json();
@@ -181,7 +198,7 @@ export function AiBeatManagerPanel({
       const firstId = resData.projects?.[0]?.id || null;
       flash(
         true,
-        `${count} ${count === 1 ? "beat analisado" : "beats analisados"} via DSP local e pronto(s) para revisão!`
+        `${count} ${count === 1 ? "áudio analisado" : "áudios analisados"} no FastBeatPublishing! Confirme os dados abaixo e publique na loja.`
       );
       await loadAll(firstId);
       if (firstId) setSelectedId(firstId);
@@ -204,6 +221,7 @@ export function AiBeatManagerPanel({
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          audioKind: editAudioKind,
           chosenTitle: editTitle,
           selectedCategory: editCategory,
           selectedBpm: Number(editBpm) || undefined,
@@ -239,6 +257,7 @@ export function AiBeatManagerPanel({
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
+            audioKind: editAudioKind,
             chosenTitle: editTitle,
             selectedCategory: editCategory,
             selectedBpm: Number(editBpm) || undefined,
@@ -268,7 +287,10 @@ export function AiBeatManagerPanel({
       } else if (action === "RESUME_PIPELINE") {
         flash(true, "Pipeline retomado com sucesso.");
       } else {
-        flash(true, `Beat "${d.product?.title || editTitle}" aprovado e publicado na Loja!`);
+        flash(
+          true,
+          `${AUDIO_KIND_LABEL[editAudioKind]} "${d.product?.title || editTitle}" confirmado e colocado à venda na Minha Loja!`
+        );
         await refreshCatalog();
         onCatalogChanged?.();
       }
@@ -399,27 +421,50 @@ export function AiBeatManagerPanel({
               }}
             />
 
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full border border-signal/40 bg-signal/15 text-signal">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border border-signal/40 bg-signal/15 text-signal">
               {uploading ? <Loader2 className="h-5 w-5 animate-spin" /> : <Upload className="h-5 w-5" />}
             </div>
-            <h3 className="mt-3 font-display text-lg font-bold text-alabaster">
-              Arraste 1 ou vários beats (.WAV / .MP3) aqui
+            <h3 className="mt-3 font-sans text-lg font-semibold text-[#FAFAFA]">
+              FastBeatPublishing — Arraste seu áudio (.WAV / .MP3)
             </h3>
-            <p className="mx-auto mt-1 max-w-xl text-xs text-muted-dark">
-              Master mantido 100% privado em storage protegido. Análise DSP local ($0,00) extrai BPM,
-              tom, energia, waveform real, gera 5 nomes originais, descrições PT/EN e sugere preços
-              pelas suas regras comerciais.
+            <p className="mx-auto mt-1 max-w-xl text-xs text-[#A1A1AA]">
+              A IA detecta BPM, tonalidade, gênero, gera 5 opções de nome, descrições PT/EN e sugere preços automaticamente. Você só escolhe se é <strong className="text-[#FAFAFA]">Instrumental</strong>, <strong className="text-[#FAFAFA]">Trilha</strong> ou <strong className="text-[#FAFAFA]">Jingle</strong> e confirma para publicar na loja.
             </p>
 
-            <button
-              type="button"
-              disabled={uploading}
-              onClick={() => fileInputRef.current?.click()}
-              className="mt-4 inline-flex items-center gap-2 rounded-full bg-signal px-6 py-2.5 font-mono text-xs font-bold text-obsidian uppercase hover:bg-signal-hover disabled:opacity-50"
-            >
-              <Upload className="h-3.5 w-3.5" />
-              {uploading ? "Analisando áudio & rodando pipeline..." : "Selecionar Arquivos WAV / MP3"}
-            </button>
+            {/* Quick Classification Before Upload */}
+            <div className="mx-auto mt-4 inline-flex flex-wrap items-center justify-center gap-1.5 rounded-2xl border border-white/[0.08] bg-[#0B0B0D] p-1.5">
+              {AUDIO_KIND_OPTIONS.map((opt) => {
+                const active = uploadAudioKind === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => setUploadAudioKind(opt.id)}
+                    className={`rounded-xl px-3.5 py-2 text-xs font-semibold transition-all ${
+                      active
+                        ? "bg-signal text-[#09090B] shadow-sm"
+                        : "text-[#A1A1AA] hover:bg-white/[0.04] hover:text-[#FAFAFA]"
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="mt-4">
+              <button
+                type="button"
+                disabled={uploading}
+                onClick={() => fileInputRef.current?.click()}
+                className="inline-flex items-center gap-2 rounded-full bg-signal px-6 py-2.5 text-xs font-bold text-[#09090B] hover:bg-signal-hover disabled:opacity-50"
+              >
+                <Upload className="h-3.5 w-3.5" />
+                {uploading
+                  ? "Detectando BPM, Tom e gerando ficha..."
+                  : `Subir ${AUDIO_KIND_LABEL[uploadAudioKind]} (WAV / MP3)`}
+              </button>
+            </div>
 
             {uploading && (
               <div className="mx-auto mt-4 max-w-md">
@@ -482,7 +527,10 @@ export function AiBeatManagerPanel({
                                 : "Revisar"}
                           </span>
                         </div>
-                        <div className="mt-1 flex items-center gap-2 font-mono text-[10px] text-muted-dark">
+                        <div className="mt-1 flex flex-wrap items-center gap-1.5 font-mono text-[10px] text-muted-dark">
+                          <span className="rounded bg-white/[0.06] px-1.5 py-0.5 text-[9px] text-[#FAFAFA]">
+                            {AUDIO_KIND_LABEL[p.audioKind || "INSTRUMENTAL"]}
+                          </span>
                           <span>{p.fileFormat}</span>
                           <span>•</span>
                           <span>{p.selectedBpm ?? p.analysis?.bpm ?? "?"} BPM</span>
@@ -619,8 +667,40 @@ export function AiBeatManagerPanel({
                     </div>
                   )}
 
-                  {/* Naming Engine + Copy + Smart Pricing + Publish */}
+                  {/* Naming Engine + Classification + Copy + Smart Pricing + Publish */}
                   <div className="rounded-2xl border border-white/10 bg-graphite p-5 space-y-5">
+                    {/* Audio Classification Selector: Instrumental vs Trilha vs Jingle */}
+                    <div className="rounded-xl border border-signal/25 bg-obsidian/90 p-4">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="font-mono text-[10px] font-bold tracking-widest text-signal uppercase">
+                          Classificação na Loja • Diferencie o Formato do Áudio
+                        </span>
+                        <span className="text-[11px] text-[#A1A1AA]">
+                          Define como o item será exibido e licenciado no site
+                        </span>
+                      </div>
+                      <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3">
+                        {AUDIO_KIND_OPTIONS.map((opt) => {
+                          const active = editAudioKind === opt.id;
+                          return (
+                            <button
+                              key={opt.id}
+                              type="button"
+                              onClick={() => setEditAudioKind(opt.id)}
+                              className={`flex flex-col rounded-xl border p-3 text-left transition-all ${
+                                active
+                                  ? "border-signal bg-signal/15 text-[#FAFAFA] shadow-[0_0_0_1px_rgba(255,107,0,0.3)]"
+                                  : "border-white/[0.08] bg-[#111113] text-[#A1A1AA] hover:border-white/20 hover:text-[#FAFAFA]"
+                              }`}
+                            >
+                              <span className="text-xs font-semibold">{opt.label}</span>
+                              <span className="mt-0.5 text-[10px] text-[#71717A]">{opt.hint}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
                     <div>
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex items-center gap-2 font-mono text-[10px] font-bold tracking-widest text-signal uppercase">
@@ -805,8 +885,8 @@ export function AiBeatManagerPanel({
                             <Rocket className="h-3.5 w-3.5" />
                           )}
                           {activeProject.publishedProductId
-                            ? "Atualizar Produto Publicado"
-                            : "Aprovar & Publicar na Loja"}
+                            ? `Atualizar ${AUDIO_KIND_LABEL[editAudioKind]} na Loja`
+                            : `Confirmar & Vender ${AUDIO_KIND_LABEL[editAudioKind]}`}
                         </button>
                       </div>
                     </div>

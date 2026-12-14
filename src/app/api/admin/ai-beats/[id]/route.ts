@@ -8,6 +8,7 @@ import { appendAudit, mutateDb } from "@/server/db";
 const updateProjectSchema = z.object({
   chosenTitle: z.string().trim().min(2).max(120).optional(),
   selectedCategory: z.string().trim().min(2).max(80).optional(),
+  audioKind: z.enum(["INSTRUMENTAL", "TRILHA", "JINGLE"]).optional(),
   selectedBpm: z.number().min(40).max(260).optional(),
   selectedKey: z.string().trim().min(1).max(24).optional(),
   watermarkPreviewEnabled: z.boolean().optional(),
@@ -55,6 +56,7 @@ export async function PATCH(
       const d = parsed.data;
       if (d.chosenTitle !== undefined) p.chosenTitle = d.chosenTitle;
       if (d.selectedCategory !== undefined) p.selectedCategory = d.selectedCategory;
+      if (d.audioKind !== undefined) p.audioKind = d.audioKind;
       if (d.selectedBpm !== undefined) p.selectedBpm = d.selectedBpm;
       if (d.selectedKey !== undefined) p.selectedKey = d.selectedKey;
       if (d.watermarkPreviewEnabled !== undefined) p.watermarkPreviewEnabled = d.watermarkPreviewEnabled;

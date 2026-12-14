@@ -8,6 +8,10 @@ const createProductSchema = z.object({
   type: z.enum([
     "BEAT",
     "INSTRUMENTAL",
+    "TRILHA",
+    "JINGLE",
+    "EBOOK",
+    "COURSE",
     "PLUGIN",
     "PRESET",
     "SOUND_KIT",

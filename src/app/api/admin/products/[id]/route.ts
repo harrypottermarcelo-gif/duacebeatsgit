@@ -6,7 +6,19 @@ import { appendAudit, mutateDb } from "@/server/db";
 const updateProductSchema = z.object({
   title: z.string().trim().min(2).max(120).optional(),
   type: z
-    .enum(["BEAT", "INSTRUMENTAL", "PLUGIN", "PRESET", "SOUND_KIT", "SAMPLE_PACK", "OTHER"])
+    .enum([
+      "BEAT",
+      "INSTRUMENTAL",
+      "TRILHA",
+      "JINGLE",
+      "EBOOK",
+      "COURSE",
+      "PLUGIN",
+      "PRESET",
+      "SOUND_KIT",
+      "SAMPLE_PACK",
+      "OTHER",
+    ])
     .optional(),
   category: z.string().trim().min(2).max(80).optional(),
   tags: z.array(z.string().trim()).optional(),

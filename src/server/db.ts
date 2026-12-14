@@ -26,11 +26,17 @@ import type { RenderedVideoAsset } from "@/server/ai-video-generator";
 export type DigitalProductType =
   | "BEAT"
   | "INSTRUMENTAL"
+  | "TRILHA"
+  | "JINGLE"
+  | "EBOOK"
+  | "COURSE"
   | "PLUGIN"
   | "PRESET"
   | "SOUND_KIT"
   | "SAMPLE_PACK"
   | "OTHER";
+
+export type BeatAudioKind = "INSTRUMENTAL" | "TRILHA" | "JINGLE";
 
 export interface DbUserSocialLinks {
   instagram?: string;
@@ -277,6 +283,7 @@ export interface DbAiBeatProject {
   copy: BeatCopyResult | null;
   pricing: SmartPricingRecommendation[];
   selectedCategory: string;
+  audioKind?: BeatAudioKind;
   selectedBpm: number | null;
   selectedKey: string | null;
   coverUrl: string;

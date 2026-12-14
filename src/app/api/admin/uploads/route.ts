@@ -8,7 +8,26 @@ import { appendAudit, mutateDb } from "@/server/db";
 export const runtime = "nodejs";
 
 const ALLOWED_COVER_EXT = new Set([".jpg", ".jpeg", ".png", ".webp"]);
-const ALLOWED_DIGITAL_EXT = new Set([".wav", ".mp3", ".zip", ".flp", ".fst", ".fxp", ".vst3", ".pkg", ".exe", ".dmg", ".pdf"]);
+const ALLOWED_DIGITAL_EXT = new Set([
+  ".wav",
+  ".mp3",
+  ".zip",
+  ".rar",
+  ".7z",
+  ".flp",
+  ".fst",
+  ".fxp",
+  ".aupreset",
+  ".vst3",
+  ".component",
+  ".pkg",
+  ".exe",
+  ".dmg",
+  ".pdf",
+  ".epub",
+  ".mp4",
+  ".mov",
+]);
 
 export async function POST(req: NextRequest) {
   const auth = await requireUserPermission(req, "marketplace.manage");
@@ -38,7 +57,7 @@ export async function POST(req: NextRequest) {
 
     if (kind !== "cover" && !ALLOWED_DIGITAL_EXT.has(ext)) {
       return NextResponse.json(
-        { error: "Formato digital não suportado. Use WAV, MP3, ZIP, FXP, VST3, DMG, EXE ou PDF." },
+        { error: "Formato digital não suportado. Use WAV, MP3, ZIP, RAR, PDF, EPUB, MP4, FXP, VST3, DMG ou EXE." },
         { status: 400 }
       );
     }

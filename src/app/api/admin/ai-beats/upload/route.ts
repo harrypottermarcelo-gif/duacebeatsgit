@@ -21,6 +21,9 @@ export async function POST(req: NextRequest) {
 
   try {
     const formData = await req.formData();
+    const rawAudioKind = String(formData.get("audioKind") || "INSTRUMENTAL").toUpperCase();
+    const audioKind: "INSTRUMENTAL" | "TRILHA" | "JINGLE" =
+      rawAudioKind === "TRILHA" || rawAudioKind === "JINGLE" ? rawAudioKind : "INSTRUMENTAL";
     const rawFiles = [
       ...formData.getAll("files"),
       ...formData.getAll("file"),
@@ -80,6 +83,7 @@ export async function POST(req: NextRequest) {
           copy: null,
           pricing: [],
           selectedCategory: "Trap",
+          audioKind,
           selectedBpm: null,
           selectedKey: null,
           coverUrl: CURATED_PHOTOS.heroLedMono,
