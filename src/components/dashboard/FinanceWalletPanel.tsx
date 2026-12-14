@@ -293,10 +293,10 @@ export function FinanceWalletPanel({ onBalanceChanged }: { onBalanceChanged?: ()
   const maxVal = Math.max(10, ...series.map((s) => s.consolidatedBrl));
 
   // Build crisp SVG monochrome line + area path (matching pure-black reference chart)
-  const W = 600;
-  const H = 160;
-  const padX = 16;
-  const padY = 18;
+  const W = 820;
+  const H = 220;
+  const padX = 20;
+  const padY = 22;
   const points = series.map((s, idx) => {
     const x =
       series.length > 1
@@ -361,8 +361,8 @@ export function FinanceWalletPanel({ onBalanceChanged }: { onBalanceChanged?: ()
         </button>
       </div>
 
-      {/* 3 Clean Minimalist KPIs (Reference Style) */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+      {/* 3 Clean Minimalist KPIs (Proportional Full-Width) */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 sm:gap-5">
         <StatCard
           label="Faturamento"
           value={fmtBrl(analytics.periodMetrics.consolidatedRevenueBrl)}
@@ -390,26 +390,26 @@ export function FinanceWalletPanel({ onBalanceChanged }: { onBalanceChanged?: ()
         />
       </div>
 
-      {/* Smooth Monochrome Area Chart (Reference Style) */}
-      <div className="rounded-2xl border border-white/[0.07] bg-[#111113] p-5">
+      {/* Smooth Monochrome Area Chart (Proportional Full-Width) */}
+      <div className="rounded-2xl border border-white/[0.07] bg-[#111113] p-5 sm:p-6">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <div className="text-xs font-medium text-[#A1A1AA]">Receita ao longo do tempo</div>
-            <div className="mt-1 font-sans text-2xl font-semibold tracking-tight text-[#FAFAFA] tabular-nums">
+            <div className="text-xs font-medium text-[#A1A1AA] sm:text-[13px]">Receita ao longo do tempo</div>
+            <div className="mt-1.5 font-sans text-3xl font-semibold tracking-tight text-[#FAFAFA] tabular-nums">
               {fmtBrl(activePoint?.consolidatedBrl ?? 0)}
             </div>
           </div>
           {activePoint && (
-            <span className="rounded-md bg-[#1A1A1D] px-2.5 py-1 font-mono text-[11px] text-[#A1A1AA]">
+            <span className="rounded-lg bg-[#1A1A1D] px-3 py-1.5 font-mono text-xs text-[#A1A1AA]">
               {activePoint.label} • {activePoint.paidOrders} venda(s)
             </span>
           )}
         </div>
 
-        <div className="mt-4">
+        <div className="mt-5">
           <svg
             viewBox={`0 0 ${W} ${H}`}
-            className="h-40 w-full overflow-visible"
+            className="h-52 w-full overflow-visible sm:h-60"
             preserveAspectRatio="none"
           >
             <defs>
@@ -498,16 +498,16 @@ export function FinanceWalletPanel({ onBalanceChanged }: { onBalanceChanged?: ()
       </div>
 
       {/* Bottom Clean Bento Blocks: 3 Direct Gateway Icon-Blocks + Compact Top Selling */}
-      <div className="space-y-4">
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+      <div className="space-y-5">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 sm:gap-5">
           {/* Mercado Pago Icon Block */}
           <button
             type="button"
             onClick={() => setEditingGw("MERCADO_PAGO")}
-            className="group flex flex-col justify-between rounded-2xl border border-white/[0.07] bg-[#111113] p-4 text-left transition-colors hover:border-white/[0.16] hover:bg-[#151518]"
+            className="group flex flex-col justify-between rounded-2xl border border-white/[0.07] bg-[#111113] p-5 text-left transition-colors hover:border-white/[0.16] hover:bg-[#151518] sm:p-6"
           >
             <div className="flex items-center justify-between gap-2">
-              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#1A1A1D] text-[#FAFAFA] group-hover:text-signal">
+              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#1A1A1D] text-[#FAFAFA] group-hover:text-signal">
                 <QrCode className="h-5 w-5" />
               </span>
               <StatusBadge
@@ -515,9 +515,9 @@ export function FinanceWalletPanel({ onBalanceChanged }: { onBalanceChanged?: ()
                 label={gateways?.mercadoPago.connected ? "Ativo" : "Conectar"}
               />
             </div>
-            <div className="mt-4">
-              <div className="text-sm font-semibold text-[#FAFAFA]">Mercado Pago</div>
-              <div className="mt-0.5 text-[11px] text-[#71717A]">PIX &amp; Cartão Brasil</div>
+            <div className="mt-5">
+              <div className="text-base font-semibold text-[#FAFAFA]">Mercado Pago</div>
+              <div className="mt-1 text-xs text-[#71717A]">PIX &amp; Cartão Brasil</div>
             </div>
           </button>
 
@@ -525,10 +525,10 @@ export function FinanceWalletPanel({ onBalanceChanged }: { onBalanceChanged?: ()
           <button
             type="button"
             onClick={() => setEditingGw("STRIPE")}
-            className="group flex flex-col justify-between rounded-2xl border border-white/[0.07] bg-[#111113] p-4 text-left transition-colors hover:border-white/[0.16] hover:bg-[#151518]"
+            className="group flex flex-col justify-between rounded-2xl border border-white/[0.07] bg-[#111113] p-5 text-left transition-colors hover:border-white/[0.16] hover:bg-[#151518] sm:p-6"
           >
             <div className="flex items-center justify-between gap-2">
-              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#1A1A1D] text-[#FAFAFA] group-hover:text-signal">
+              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#1A1A1D] text-[#FAFAFA] group-hover:text-signal">
                 <CreditCard className="h-5 w-5" />
               </span>
               <StatusBadge
@@ -536,9 +536,9 @@ export function FinanceWalletPanel({ onBalanceChanged }: { onBalanceChanged?: ()
                 label={gateways?.stripe.connected ? "Ativo" : "Conectar"}
               />
             </div>
-            <div className="mt-4">
-              <div className="text-sm font-semibold text-[#FAFAFA]">Stripe Global</div>
-              <div className="mt-0.5 text-[11px] text-[#71717A]">Cartão USD / Exterior</div>
+            <div className="mt-5">
+              <div className="text-base font-semibold text-[#FAFAFA]">Stripe Global</div>
+              <div className="mt-1 text-xs text-[#71717A]">Cartão USD / Exterior</div>
             </div>
           </button>
 
@@ -546,10 +546,10 @@ export function FinanceWalletPanel({ onBalanceChanged }: { onBalanceChanged?: ()
           <button
             type="button"
             onClick={() => setEditingGw("CRYPTO")}
-            className="group flex flex-col justify-between rounded-2xl border border-white/[0.07] bg-[#111113] p-4 text-left transition-colors hover:border-white/[0.16] hover:bg-[#151518]"
+            className="group flex flex-col justify-between rounded-2xl border border-white/[0.07] bg-[#111113] p-5 text-left transition-colors hover:border-white/[0.16] hover:bg-[#151518] sm:p-6"
           >
             <div className="flex items-center justify-between gap-2">
-              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#1A1A1D] text-[#FAFAFA] group-hover:text-signal">
+              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#1A1A1D] text-[#FAFAFA] group-hover:text-signal">
                 <Bitcoin className="h-5 w-5" />
               </span>
               <StatusBadge
@@ -557,9 +557,9 @@ export function FinanceWalletPanel({ onBalanceChanged }: { onBalanceChanged?: ()
                 label={gateways?.crypto.connected ? gateways.crypto.payoutAsset : "Conectar"}
               />
             </div>
-            <div className="mt-4">
-              <div className="text-sm font-semibold text-[#FAFAFA]">Crypto Wallet</div>
-              <div className="mt-0.5 truncate text-[11px] text-[#71717A]">
+            <div className="mt-5">
+              <div className="text-base font-semibold text-[#FAFAFA]">Crypto Wallet</div>
+              <div className="mt-1 truncate text-xs text-[#71717A]">
                 {gateways?.crypto.walletAddress
                   ? `${gateways.crypto.payoutNetwork} • ${gateways.crypto.walletAddress.slice(0, 8)}...`
                   : "USDT, BTC, ETH ou SOL"}
@@ -569,30 +569,30 @@ export function FinanceWalletPanel({ onBalanceChanged }: { onBalanceChanged?: ()
         </div>
 
         {/* Compact Top Selling Block */}
-        <div className="rounded-2xl border border-white/[0.07] bg-[#111113] p-4 sm:p-5">
+        <div className="rounded-2xl border border-white/[0.07] bg-[#111113] p-5 sm:p-6">
           <div className="flex items-center justify-between">
-            <h3 className="text-xs font-semibold text-[#A1A1AA]">Mais Vendidos</h3>
+            <h3 className="text-sm font-semibold text-[#FAFAFA]">Mais Vendidos</h3>
             <TrendingUp className="h-4 w-4 text-[#52525B]" />
           </div>
 
           {analytics.topProducts.length === 0 ? (
-            <p className="mt-3 text-xs text-[#71717A]">
+            <p className="mt-3 text-xs text-[#71717A] sm:text-[13px]">
               Nenhuma venda liquidada neste mês ainda. Conecte um gateway acima para receber direto na conta.
             </p>
           ) : (
-            <div className="mt-3 grid gap-2 sm:grid-cols-2">
+            <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {analytics.topProducts.slice(0, 6).map((item) => (
                 <div
                   key={item.productId}
-                  className="flex items-center justify-between gap-3 rounded-xl border border-white/[0.06] bg-[#0D0D0F] px-3.5 py-2.5 text-xs"
+                  className="flex items-center justify-between gap-3 rounded-xl border border-white/[0.06] bg-[#0D0D0F] px-4 py-3 text-xs"
                 >
                   <div className="min-w-0">
-                    <div className="truncate font-medium text-[#FAFAFA]">{item.title}</div>
-                    <div className="text-[11px] text-[#71717A]">
+                    <div className="truncate text-sm font-medium text-[#FAFAFA]">{item.title}</div>
+                    <div className="text-xs text-[#71717A]">
                       {item.units} venda(s) • {item.sharePercent}%
                     </div>
                   </div>
-                  <span className="shrink-0 font-sans font-semibold text-[#FAFAFA] tabular-nums">
+                  <span className="shrink-0 font-sans text-sm font-semibold text-[#FAFAFA] tabular-nums">
                     {fmtBrl(item.consolidatedBrl)}
                   </span>
                 </div>

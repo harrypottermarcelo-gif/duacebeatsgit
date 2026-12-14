@@ -6,6 +6,7 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import {
   Bell,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   ExternalLink,
@@ -24,6 +25,15 @@ import {
   GlobalSearchModal,
 } from "@/components/dashboard/ui/GlobalSearchModal";
 
+export interface DashboardSubItem {
+  id: string;
+  label: string;
+  icon?: React.ReactNode;
+  active: boolean;
+  badge?: number | string;
+  onSelect: () => void;
+}
+
 export interface DashboardTab {
   id: string;
   label: string;
@@ -31,6 +41,7 @@ export interface DashboardTab {
   group?: string;
   icon: React.ReactNode;
   badge?: number | string;
+  subItems?: DashboardSubItem[];
 }
 
 export interface DashboardNotification {
@@ -85,12 +96,16 @@ export function DashboardShell({
   const [mobileInspectorOpen, setMobileInspectorOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
+  // Keep sub-groups expanded for active section + manually toggled sections
+  const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({
+    store: true,
+    commercial: true,
+  });
 
   const roleInfo = ROLE_META[user.role];
   const initials = (user.fullName || user.email).slice(0, 2).toUpperCase();
   const unreadWarnings = notifications.filter((n) => n.tone === "warning").length;
 
-  // Group tabs cleanly while preserving exact order
   const groupedTabs = useMemo(() => {
     const groups: { name: string; items: DashboardTab[] }[] = [];
     for (const tab of tabs) {
@@ -142,35 +157,44 @@ export function DashboardShell({
     router.push("/minha-conta");
   };
 
-  // Bottom bar picks up to 5 primary items for 1-thumb mobile navigation
+  const handleParentClick = (tab: DashboardTab) => {
+    onSelectTab(tab.id);
+    if (tab.subItems && tab.subItems.length > 0) {
+      setExpandedGroups((prev) => ({
+        ...prev,
+        [tab.id]: tab.id === activeTab ? !prev[tab.id] : true,
+      }));
+    }
+  };
+
   const mobileBarTabs = useMemo(() => tabs.slice(0, 5), [tabs]);
 
   return (
     <div className="flex min-h-screen w-full overflow-x-hidden bg-[#09090B] text-[#FAFAFA] antialiased">
-      {/* ==================== DESKTOP PURE-BLACK GROUPED SIDEBAR ==================== */}
+      {/* ==================== DESKTOP PURE-BLACK GROUPED SIDEBAR WITH SUB-MENUS ==================== */}
       <aside
         className={`sticky top-0 hidden h-screen shrink-0 flex-col border-r border-white/[0.07] bg-[#0C0C0E] transition-[width] duration-200 lg:flex ${
-          collapsed ? "w-[72px]" : "w-[248px]"
+          collapsed ? "w-[74px]" : "w-[264px]"
         }`}
       >
         {/* Top Brand + Collapse */}
-        <div className="flex h-14 items-center justify-between px-4">
+        <div className="flex h-16 items-center justify-between px-5">
           <Link
             href="/"
             className={`flex items-center gap-2 overflow-hidden ${collapsed ? "mx-auto" : ""}`}
             title="Ir para o Site Oficial DUACE"
           >
             {collapsed ? (
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#1A1A1D] font-sans text-xs font-bold text-[#FAFAFA]">
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#1A1A1D] font-sans text-xs font-bold text-[#FAFAFA]">
                 D
               </div>
             ) : (
               <Image
                 src={CURATED_LOGOS.wordmarkLight}
                 alt="DUACE"
-                width={86}
-                height={16}
-                className="h-4 w-auto object-contain opacity-95"
+                width={94}
+                height={18}
+                className="h-4.5 w-auto object-contain opacity-95"
               />
             )}
           </Link>
@@ -179,7 +203,7 @@ export function DashboardShell({
             <button
               type="button"
               onClick={toggleCollapsed}
-              className="flex h-7 w-7 items-center justify-center rounded-md text-[#71717A] transition-colors hover:bg-white/[0.05] hover:text-[#FAFAFA]"
+              className="flex h-8 w-8 items-center justify-center rounded-lg text-[#71717A] transition-colors hover:bg-white/[0.05] hover:text-[#FAFAFA]"
               aria-label="Recolher menu lateral"
             >
               <ChevronLeft className="h-4 w-4" />
@@ -188,7 +212,7 @@ export function DashboardShell({
         </div>
 
         {/* Integrated Search Bar */}
-        <div className="px-3 pb-3">
+        <div className="px-3.5 pb-3">
           {collapsed ? (
             <button
               type="button"
@@ -202,7 +226,7 @@ export function DashboardShell({
             <button
               type="button"
               onClick={() => setSearchOpen(true)}
-              className="flex h-9 w-full items-center justify-between gap-2 rounded-lg border border-white/[0.08] bg-[#141416] px-3 text-left text-xs text-[#71717A] transition-colors hover:border-white/[0.15] hover:text-[#A1A1AA]"
+              className="flex h-10 w-full items-center justify-between gap-2 rounded-xl border border-white/[0.08] bg-[#141416] px-3 text-left text-xs text-[#71717A] transition-colors hover:border-white/[0.15] hover:text-[#A1A1AA]"
             >
               <span className="flex min-w-0 items-center gap-2">
                 <Search className="h-3.5 w-3.5 shrink-0" />
@@ -215,9 +239,9 @@ export function DashboardShell({
           )}
         </div>
 
-        {/* Grouped Navigation (Área Criativa / Comercial / Gestão do Site) */}
+        {/* Grouped Navigation + Clean Nested Sub-Groups */}
         <nav
-          className="flex-1 space-y-5 overflow-y-auto px-3 py-2"
+          className="flex-1 space-y-5 overflow-y-auto px-3.5 py-2"
           aria-label="Navegação principal do painel"
         >
           {groupedTabs.map((group) => (
@@ -229,39 +253,91 @@ export function DashboardShell({
               )}
               {group.items.map((tab) => {
                 const active = tab.id === activeTab;
+                const hasSub = Boolean(tab.subItems && tab.subItems.length > 0);
+                const isExpanded = !collapsed && hasSub && (expandedGroups[tab.id] || active);
+
                 return (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    onClick={() => onSelectTab(tab.id)}
-                    title={collapsed ? tab.label : undefined}
-                    aria-current={active ? "page" : undefined}
-                    className={`group flex w-full items-center rounded-xl transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/25 ${
-                      collapsed ? "justify-center px-0 py-2.5" : "justify-between px-3 py-2.5"
-                    } ${
-                      active
-                        ? "bg-[#1A1A1D] text-[#FAFAFA]"
-                        : "text-[#A1A1AA] hover:bg-white/[0.03] hover:text-[#FAFAFA]"
-                    }`}
-                  >
-                    <span className="flex min-w-0 items-center gap-3">
-                      <span
-                        className={`shrink-0 ${
-                          active ? "text-signal" : "text-[#71717A] group-hover:text-[#D4D4D8]"
-                        }`}
-                      >
-                        {tab.icon}
+                  <div key={tab.id} className="space-y-1">
+                    <button
+                      type="button"
+                      onClick={() => handleParentClick(tab)}
+                      title={collapsed ? tab.label : undefined}
+                      aria-current={active ? "page" : undefined}
+                      aria-expanded={hasSub ? isExpanded : undefined}
+                      className={`group flex w-full items-center rounded-xl transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/25 ${
+                        collapsed ? "justify-center px-0 py-2.5" : "justify-between px-3 py-2.5"
+                      } ${
+                        active
+                          ? "bg-[#1A1A1D] text-[#FAFAFA]"
+                          : "text-[#A1A1AA] hover:bg-white/[0.03] hover:text-[#FAFAFA]"
+                      }`}
+                    >
+                      <span className="flex min-w-0 items-center gap-3">
+                        <span
+                          className={`shrink-0 ${
+                            active ? "text-signal" : "text-[#71717A] group-hover:text-[#D4D4D8]"
+                          }`}
+                        >
+                          {tab.icon}
+                        </span>
+                        {!collapsed && (
+                          <span className="truncate text-[13px] font-medium">{tab.label}</span>
+                        )}
                       </span>
                       {!collapsed && (
-                        <span className="truncate text-[13px] font-medium">{tab.label}</span>
+                        <span className="flex items-center gap-1.5">
+                          {tab.badge !== undefined && Number(tab.badge) > 0 && (
+                            <span className="rounded-md bg-white/[0.06] px-1.5 py-0.5 font-mono text-[10px] text-[#A1A1AA] tabular-nums">
+                              {tab.badge}
+                            </span>
+                          )}
+                          {hasSub && (
+                            <ChevronDown
+                              className={`h-3.5 w-3.5 text-[#52525B] transition-transform duration-150 ${
+                                isExpanded ? "rotate-0" : "-rotate-90"
+                              }`}
+                            />
+                          )}
+                        </span>
                       )}
-                    </span>
-                    {!collapsed && tab.badge !== undefined && Number(tab.badge) > 0 && (
-                      <span className="rounded-md bg-white/[0.06] px-1.5 py-0.5 font-mono text-[10px] text-[#A1A1AA] tabular-nums">
-                        {tab.badge}
-                      </span>
+                    </button>
+
+                    {/* Nested Sub-Group Items */}
+                    {isExpanded && tab.subItems && (
+                      <div className="ml-5 space-y-0.5 border-l border-white/[0.08] pl-3">
+                        {tab.subItems.map((sub) => (
+                          <button
+                            key={sub.id}
+                            type="button"
+                            onClick={sub.onSelect}
+                            className={`flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-xs transition-colors ${
+                              sub.active
+                                ? "bg-white/[0.06] font-medium text-[#FAFAFA]"
+                                : "text-[#71717A] hover:bg-white/[0.03] hover:text-[#D4D4D8]"
+                            }`}
+                          >
+                            <span className="flex min-w-0 items-center gap-2">
+                              {sub.icon && (
+                                <span
+                                  className={`shrink-0 ${
+                                    sub.active ? "text-signal" : "text-[#52525B]"
+                                  }`}
+                                >
+                                  {sub.icon}
+                                </span>
+                              )}
+                              <span className="truncate">{sub.label}</span>
+                            </span>
+                            {sub.badge !== undefined && Number(sub.badge) > 0 && (
+                              <span className="font-mono text-[10px] text-[#71717A] tabular-nums">
+                                {sub.badge}
+                              </span>
+                            )}
+                          </button>
+                        ))}
+                      </div>
                     )}
-                  </button>
+                  </div>
                 );
               })}
             </div>
@@ -269,8 +345,8 @@ export function DashboardShell({
         </nav>
 
         {/* Bottom Compact Account & Logout */}
-        <div className="space-y-1 border-t border-white/[0.07] p-3">
-          <div className="flex items-center gap-1">
+        <div className="space-y-1.5 border-t border-white/[0.07] p-3.5">
+          <div className="flex items-center gap-1.5">
             <Link
               href="/"
               title="Site Oficial"
@@ -295,7 +371,7 @@ export function DashboardShell({
           </div>
 
           {!collapsed && (
-            <div className="mt-1.5 flex items-center gap-2.5 rounded-xl border border-white/[0.06] bg-[#111113] p-2.5">
+            <div className="flex items-center gap-2.5 rounded-xl border border-white/[0.06] bg-[#111113] p-2.5">
               <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#1F1F23] font-mono text-[11px] font-bold text-[#FAFAFA]">
                 {initials}
               </div>
@@ -310,11 +386,11 @@ export function DashboardShell({
         </div>
       </aside>
 
-      {/* ==================== MAIN CANVAS ==================== */}
+      {/* ==================== MAIN CANVAS (PROPORTIONAL FULL-WIDTH FILL) ==================== */}
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Clean Proportional Topbar */}
-        <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b border-white/[0.07] bg-[#09090B]/92 px-4 backdrop-blur-xl sm:px-6 lg:px-8">
-          <div className="flex min-w-0 items-center gap-2.5">
+        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-white/[0.07] bg-[#09090B]/92 px-4 backdrop-blur-xl sm:px-7 lg:px-10">
+          <div className="flex min-w-0 items-center gap-3">
             <button
               type="button"
               onClick={() => setMobileNavOpen(true)}
@@ -324,7 +400,7 @@ export function DashboardShell({
               <Menu className="h-4 w-4" />
             </button>
 
-            <h1 className="truncate font-sans text-sm font-semibold text-[#FAFAFA] sm:text-base">
+            <h1 className="truncate font-sans text-base font-semibold text-[#FAFAFA] sm:text-lg">
               {title}
             </h1>
             {subtitle && (
@@ -334,8 +410,7 @@ export function DashboardShell({
             )}
           </div>
 
-          <div className="flex shrink-0 items-center gap-2">
-            {/* Mobile/Tablet Search Icon */}
+          <div className="flex shrink-0 items-center gap-2.5">
             <button
               type="button"
               onClick={() => setSearchOpen(true)}
@@ -353,7 +428,7 @@ export function DashboardShell({
               <button
                 type="button"
                 onClick={summaryPill.onClick}
-                className="hidden items-center gap-1.5 rounded-xl border border-white/[0.08] bg-[#141416] px-3 py-1.5 text-xs transition-colors hover:border-white/[0.16] sm:inline-flex"
+                className="hidden items-center gap-2 rounded-xl border border-white/[0.08] bg-[#141416] px-3.5 py-2 text-xs transition-colors hover:border-white/[0.16] sm:inline-flex"
               >
                 {summaryPill.icon && <span className="text-[#A1A1AA]">{summaryPill.icon}</span>}
                 <span className="font-sans font-semibold text-[#FAFAFA] tabular-nums">
@@ -377,7 +452,7 @@ export function DashboardShell({
                 </button>
 
                 {notifOpen && (
-                  <div className="absolute right-0 mt-2 w-72 overflow-hidden rounded-2xl border border-white/[0.1] bg-[#141416] p-3 shadow-2xl">
+                  <div className="absolute right-0 mt-2 w-80 overflow-hidden rounded-2xl border border-white/[0.1] bg-[#141416] p-3 shadow-2xl">
                     <div className="mb-2 flex items-center justify-between px-1">
                       <span className="text-xs font-semibold text-[#FAFAFA]">Status</span>
                       <button
@@ -438,17 +513,17 @@ export function DashboardShell({
           </div>
         </header>
 
-        {/* Main Content Area — Strictly Proportional & Zero Horizontal Overflow */}
+        {/* Main Content — Wide Balanced Fill (max-w-[1480px]) */}
         <div className="flex min-w-0 flex-1">
-          <main className="min-w-0 flex-1 px-4 pt-5 pb-24 sm:px-6 lg:px-8 lg:pb-10">
-            <div className="mx-auto w-full max-w-6xl">{children}</div>
+          <main className="min-w-0 flex-1 px-4 pt-6 pb-24 sm:px-7 lg:px-10 lg:pb-10">
+            <div className="mx-auto w-full max-w-[1480px]">{children}</div>
           </main>
 
           {inspector && inspectorOpen && (
-            <aside className="hidden w-[300px] shrink-0 border-l border-white/[0.07] bg-[#0C0C0E] p-4 xl:block">
-              <div className="sticky top-20 space-y-4">
+            <aside className="hidden w-[320px] shrink-0 border-l border-white/[0.07] bg-[#0C0C0E] p-5 xl:block">
+              <div className="sticky top-22 space-y-4">
                 <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-medium text-[#71717A]">{inspectorTitle}</span>
+                  <span className="text-xs font-medium text-[#71717A]">{inspectorTitle}</span>
                   <button
                     type="button"
                     onClick={() => setInspectorOpen(false)}
@@ -495,7 +570,7 @@ export function DashboardShell({
         })}
       </nav>
 
-      {/* ==================== MOBILE GROUPED DRAWER NAVIGATION ==================== */}
+      {/* ==================== MOBILE GROUPED DRAWER NAVIGATION WITH SUB-GROUPS ==================== */}
       {mobileNavOpen && (
         <div
           className="fixed inset-0 z-50 flex bg-black/80 backdrop-blur-sm lg:hidden"
@@ -531,29 +606,55 @@ export function DashboardShell({
                   {group.items.map((tab) => {
                     const active = tab.id === activeTab;
                     return (
-                      <button
-                        key={tab.id}
-                        type="button"
-                        onClick={() => {
-                          onSelectTab(tab.id);
-                          setMobileNavOpen(false);
-                        }}
-                        className={`flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-xs font-medium ${
-                          active ? "bg-[#1A1A1D] text-[#FAFAFA]" : "text-[#A1A1AA]"
-                        }`}
-                      >
-                        <span className="flex items-center gap-3">
-                          <span className={active ? "text-signal" : "text-[#71717A]"}>
-                            {tab.icon}
+                      <div key={tab.id} className="space-y-1">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            onSelectTab(tab.id);
+                            if (!tab.subItems?.length) setMobileNavOpen(false);
+                          }}
+                          className={`flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-xs font-medium ${
+                            active ? "bg-[#1A1A1D] text-[#FAFAFA]" : "text-[#A1A1AA]"
+                          }`}
+                        >
+                          <span className="flex items-center gap-3">
+                            <span className={active ? "text-signal" : "text-[#71717A]"}>
+                              {tab.icon}
+                            </span>
+                            <span>{tab.label}</span>
                           </span>
-                          <span>{tab.label}</span>
-                        </span>
-                        {tab.badge !== undefined && Number(tab.badge) > 0 && (
-                          <span className="rounded bg-white/[0.06] px-1.5 py-0.5 font-mono text-[10px] text-[#A1A1AA]">
-                            {tab.badge}
-                          </span>
+                          {tab.badge !== undefined && Number(tab.badge) > 0 && (
+                            <span className="rounded bg-white/[0.06] px-1.5 py-0.5 font-mono text-[10px] text-[#A1A1AA]">
+                              {tab.badge}
+                            </span>
+                          )}
+                        </button>
+
+                        {tab.subItems && tab.subItems.length > 0 && (
+                          <div className="ml-5 space-y-0.5 border-l border-white/[0.08] pl-3">
+                            {tab.subItems.map((sub) => (
+                              <button
+                                key={sub.id}
+                                type="button"
+                                onClick={() => {
+                                  sub.onSelect();
+                                  setMobileNavOpen(false);
+                                }}
+                                className={`flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-xs ${
+                                  sub.active
+                                    ? "bg-white/[0.06] font-medium text-[#FAFAFA]"
+                                    : "text-[#71717A]"
+                                }`}
+                              >
+                                <span className="flex items-center gap-2">
+                                  {sub.icon}
+                                  <span>{sub.label}</span>
+                                </span>
+                              </button>
+                            ))}
+                          </div>
                         )}
-                      </button>
+                      </div>
                     );
                   })}
                 </div>

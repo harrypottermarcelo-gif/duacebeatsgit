@@ -38,7 +38,7 @@ export function PillNavigation({
             aria-selected={active}
             type="button"
             onClick={() => onChange(item.id)}
-            className={`relative inline-flex shrink-0 items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/30 ${
+            className={`relative inline-flex shrink-0 items-center gap-2 rounded-xl px-4 py-2 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/30 sm:text-[13px] ${
               active
                 ? "bg-[#1A1A1D] text-[#FAFAFA]"
                 : "text-[#71717A] hover:bg-white/[0.03] hover:text-[#D4D4D8]"
@@ -99,22 +99,22 @@ export function StatCard({
     <Tag
       type={onClick ? "button" : undefined}
       onClick={onClick}
-      className={`group flex flex-col justify-between rounded-2xl border border-white/[0.07] bg-[#111113] p-4 text-left transition-colors sm:p-5 ${
+      className={`group flex flex-col justify-between rounded-2xl border border-white/[0.07] bg-[#111113] p-5 text-left transition-colors sm:p-6 ${
         onClick
           ? "cursor-pointer hover:border-white/[0.14] hover:bg-[#141417] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/30"
           : ""
       }`}
     >
       <div className="flex items-center justify-between gap-2">
-        <span className="text-xs font-medium text-[#A1A1AA]">{label}</span>
+        <span className="text-xs font-medium text-[#A1A1AA] sm:text-[13px]">{label}</span>
         {icon && <span className="text-[#52525B]">{icon}</span>}
       </div>
-      <div className="mt-3 flex flex-wrap items-baseline gap-2">
-        <span className="font-sans text-2xl font-semibold tracking-tight text-[#FAFAFA] tabular-nums">
+      <div className="mt-3.5 flex flex-wrap items-baseline gap-2">
+        <span className="font-sans text-3xl font-semibold tracking-tight text-[#FAFAFA] tabular-nums">
           {value}
         </span>
       </div>
-      {hint && <p className={`mt-1.5 text-[11px] ${hintColor}`}>{hint}</p>}
+      {hint && <p className={`mt-2 text-xs ${hintColor}`}>{hint}</p>}
     </Tag>
   );
 }

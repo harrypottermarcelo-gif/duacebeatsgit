@@ -70,7 +70,7 @@ import {
 type PillarId = "home" | "studio" | "store" | "commercial" | "system";
 type StudioSub = "ai-manager" | "publishing" | "ai-costs";
 type StoreSub = "catalog" | "licenses" | "marketing";
-type CommercialSub = "finance" | "orders" | "mix-master" | "schedule";
+type CommercialSub = "finance" | "orders" | "schedule";
 type SystemSub = "users" | "audit";
 
 const PRODUCT_WIZARD_STEPS: WizardStep[] = [
@@ -232,6 +232,11 @@ export function SuperAdminDashboard({ initialUser }: { initialUser: AuthUser }) 
   const [editingUser, setEditingUser] = useState<AuthUser | null>(null);
   const [editRole, setEditRole] = useState<UserRole>("CLIENT");
   const [editPerms, setEditPerms] = useState<Permission[]>([]);
+
+  // Orders status filter inside Pedidos
+  const [orderStatusFilter, setOrderStatusFilter] = useState<
+    "ALL" | "PAID" | "PENDING" | "REFUNDED"
+  >("ALL");
 
   // Marketplace Product Animated Wizard Modal
   const [showNewProduct, setShowNewProduct] = useState(false);
@@ -566,7 +571,7 @@ export function SuperAdminDashboard({ initialUser }: { initialUser: AuthUser }) 
     );
   });
 
-  // Separated 3-Group Sidebar Menu (Área Criativa / Comercial / Gestão do Site)
+  // Separated 3-Group Sidebar Menu with Nested Sub-Groups (Área Criativa / Comercial / Gestão do Site)
   const pillars: DashboardTab[] = [
     {
       id: "home",
@@ -581,14 +586,80 @@ export function SuperAdminDashboard({ initialUser }: { initialUser: AuthUser }) 
       shortLabel: "FastPub",
       group: "Área Criativa",
       icon: <Zap className="h-[17px] w-[17px]" />,
+      subItems: [
+        {
+          id: "sub-ai",
+          label: "Upload & IA",
+          icon: <Zap className="h-3.5 w-3.5" />,
+          active: pillar === "studio" && studioSub === "ai-manager",
+          onSelect: () => {
+            setPillar("studio");
+            setStudioSub("ai-manager");
+          },
+        },
+        {
+          id: "sub-pub",
+          label: "Canais YT/IG",
+          icon: <Radio className="h-3.5 w-3.5" />,
+          active: pillar === "studio" && studioSub === "publishing",
+          onSelect: () => {
+            setPillar("studio");
+            setStudioSub("publishing");
+          },
+        },
+        {
+          id: "sub-costs",
+          label: "Custos IA",
+          icon: <DollarSign className="h-3.5 w-3.5" />,
+          active: pillar === "studio" && studioSub === "ai-costs",
+          onSelect: () => {
+            setPillar("studio");
+            setStudioSub("ai-costs");
+          },
+        },
+      ],
     },
     {
       id: "store",
-      label: "Loja",
+      label: "Minha Loja",
       shortLabel: "Loja",
       group: "Comercial",
       icon: <Store className="h-[17px] w-[17px]" />,
       badge: products.length,
+      subItems: [
+        {
+          id: "sub-catalog",
+          label: "Catálogo & Produtos",
+          icon: <Disc3 className="h-3.5 w-3.5" />,
+          active: pillar === "store" && storeSub === "catalog",
+          badge: products.length,
+          onSelect: () => {
+            setPillar("store");
+            setStoreSub("catalog");
+          },
+        },
+        {
+          id: "sub-licenses",
+          label: "Licenças & Contratos",
+          icon: <FileCheck2 className="h-3.5 w-3.5" />,
+          active: pillar === "store" && storeSub === "licenses",
+          onSelect: () => {
+            setPillar("store");
+            setStoreSub("licenses");
+          },
+        },
+        {
+          id: "sub-marketing",
+          label: "Cupons & Banners",
+          icon: <Ticket className="h-3.5 w-3.5" />,
+          active: pillar === "store" && storeSub === "marketing",
+          badge: coupons.length,
+          onSelect: () => {
+            setPillar("store");
+            setStoreSub("marketing");
+          },
+        },
+      ],
     },
     {
       id: "commercial",
@@ -597,6 +668,39 @@ export function SuperAdminDashboard({ initialUser }: { initialUser: AuthUser }) 
       group: "Comercial",
       icon: <Wallet className="h-[17px] w-[17px]" />,
       badge: overview?.metrics.totalSalesCount ?? 0,
+      subItems: [
+        {
+          id: "sub-gateways",
+          label: "Pagamentos & Gateways",
+          icon: <Wallet className="h-3.5 w-3.5" />,
+          active: pillar === "commercial" && commercialSub === "finance",
+          onSelect: () => {
+            setPillar("commercial");
+            setCommercialSub("finance");
+          },
+        },
+        {
+          id: "sub-orders",
+          label: "Pedidos & Status",
+          icon: <ShoppingBag className="h-3.5 w-3.5" />,
+          active: pillar === "commercial" && commercialSub === "orders",
+          badge: overview?.recentOrders.length ?? 0,
+          onSelect: () => {
+            setPillar("commercial");
+            setCommercialSub("orders");
+          },
+        },
+        {
+          id: "sub-agenda",
+          label: "Agenda de Compromissos",
+          icon: <Calendar className="h-3.5 w-3.5" />,
+          active: pillar === "commercial" && commercialSub === "schedule",
+          onSelect: () => {
+            setPillar("commercial");
+            setCommercialSub("schedule");
+          },
+        },
+      ],
     },
     {
       id: "system",
@@ -605,6 +709,29 @@ export function SuperAdminDashboard({ initialUser }: { initialUser: AuthUser }) 
       group: "Gestão do Site",
       icon: <Settings className="h-[17px] w-[17px]" />,
       badge: users.length,
+      subItems: [
+        {
+          id: "sub-users",
+          label: "Usuários & RBAC",
+          icon: <Users className="h-3.5 w-3.5" />,
+          active: pillar === "system" && systemSub === "users",
+          badge: users.length,
+          onSelect: () => {
+            setPillar("system");
+            setSystemSub("users");
+          },
+        },
+        {
+          id: "sub-audit",
+          label: "Auditoria & Backup",
+          icon: <ShieldCheck className="h-3.5 w-3.5" />,
+          active: pillar === "system" && systemSub === "audit",
+          onSelect: () => {
+            setPillar("system");
+            setSystemSub("audit");
+          },
+        },
+      ],
     },
   ];
 
@@ -716,15 +843,15 @@ export function SuperAdminDashboard({ initialUser }: { initialUser: AuthUser }) 
         icon: <Sliders className="h-4 w-4" />,
         onSelect: () => {
           setPillar("commercial");
-          setCommercialSub("mix-master");
+          setCommercialSub("orders");
         },
       },
       {
         id: "nav-schedule",
         category: "Navegação & Ações",
-        title: "Agenda de Estúdio & Mentorias",
-        subtitle: "Sessões presenciais, Google Calendar e integrações",
-        keywords: ["agenda", "calendario", "sessao", "mentoria", "google calendar"],
+        title: "Agenda de Compromissos & Estúdio",
+        subtitle: "Sessões confirmadas, mentorias e entregas de pedidos pagos",
+        keywords: ["agenda", "calendario", "sessao", "mentoria", "compromisso", "google calendar"],
         icon: <Calendar className="h-4 w-4" />,
         onSelect: () => {
           setPillar("commercial");
@@ -840,8 +967,8 @@ export function SuperAdminDashboard({ initialUser }: { initialUser: AuthUser }) 
   const headerCopy: Record<PillarId, { title: string; subtitle: string }> = {
     home: { title: "Início", subtitle: "" },
     studio: { title: "FastPublishing", subtitle: "" },
-    store: { title: "Loja", subtitle: "" },
-    commercial: { title: "Comercial", subtitle: "" },
+    store: { title: "Minha Loja", subtitle: "" },
+    commercial: { title: "Pagamentos & Vendas", subtitle: "" },
     system: { title: "Gestão do Site", subtitle: "" },
   };
 
@@ -1704,9 +1831,9 @@ export function SuperAdminDashboard({ initialUser }: { initialUser: AuthUser }) 
           </div>
         )}
 
-        {/* ==================== PILAR 4: COMERCIAL ==================== */}
+        {/* ==================== PILAR 4: PAGAMENTOS & VENDAS (ORGANIZADO EM 3 BLOCOS CLAROS) ==================== */}
         {pillar === "commercial" && (
-          <div className="space-y-6">
+          <div className="space-y-5">
             <PillNavigation
               activeId={commercialSub}
               onChange={(id) => setCommercialSub(id as CommercialSub)}
@@ -1718,12 +1845,15 @@ export function SuperAdminDashboard({ initialUser }: { initialUser: AuthUser }) 
                 },
                 {
                   id: "orders",
-                  label: "Pedidos",
+                  label: "Pedidos & Status",
                   icon: <ShoppingBag className="h-3.5 w-3.5" />,
                   badge: overview?.recentOrders.length ?? 0,
                 },
-                { id: "mix-master", label: "Mix & Master", icon: <Sliders className="h-3.5 w-3.5" /> },
-                { id: "schedule", label: "Agenda", icon: <Calendar className="h-3.5 w-3.5" /> },
+                {
+                  id: "schedule",
+                  label: "Agenda de Compromissos",
+                  icon: <Calendar className="h-3.5 w-3.5" />,
+                },
               ]}
             />
 
@@ -1732,93 +1862,97 @@ export function SuperAdminDashboard({ initialUser }: { initialUser: AuthUser }) 
             )}
 
             {commercialSub === "orders" && (
-              <div className="space-y-4">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-medium text-[#A1A1AA]">
-                    {overview?.recentOrders.length ?? 0} pedido(s) registrados
-                  </span>
-                  <a
-                    href="/api/admin/orders/export"
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#FAFAFA] px-3.5 py-1.5 text-xs font-semibold text-[#09090B] hover:bg-white"
-                  >
-                    <Download className="h-3.5 w-3.5" /> CSV
-                  </a>
+              <div className="space-y-5">
+                {/* 4 Status Filter Blocks */}
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
+                  {(
+                    [
+                      {
+                        id: "ALL",
+                        label: "Todos os Pedidos",
+                        count: overview?.recentOrders.length ?? 0,
+                      },
+                      {
+                        id: "PAID",
+                        label: "Pagos",
+                        count:
+                          overview?.recentOrders.filter((o) => o.status === "PAID").length ?? 0,
+                      },
+                      {
+                        id: "PENDING",
+                        label: "Pendentes",
+                        count:
+                          overview?.recentOrders.filter((o) => o.status === "PENDING").length ?? 0,
+                      },
+                      {
+                        id: "REFUNDED",
+                        label: "Estornados",
+                        count:
+                          overview?.recentOrders.filter((o) => o.status === "REFUNDED").length ?? 0,
+                      },
+                    ] as const
+                  ).map((st) => {
+                    const active = orderStatusFilter === st.id;
+                    return (
+                      <button
+                        key={st.id}
+                        type="button"
+                        onClick={() => setOrderStatusFilter(st.id)}
+                        className={`rounded-2xl border p-4 text-left transition-colors sm:p-5 ${
+                          active
+                            ? "border-signal/60 bg-[#17171B]"
+                            : "border-white/[0.07] bg-[#111113] hover:border-white/[0.15]"
+                        }`}
+                      >
+                        <div className="text-xs font-medium text-[#A1A1AA]">{st.label}</div>
+                        <div className="mt-2 font-sans text-2xl font-semibold text-[#FAFAFA] tabular-nums">
+                          {st.count}
+                        </div>
+                      </button>
+                    );
+                  })}
                 </div>
 
-                {!overview || overview.recentOrders.length === 0 ? (
-                  <EmptyState
-                    icon={<ShoppingBag className="h-5 w-5" />}
-                    title="Nenhum pedido ainda"
-                    description="Compras confirmadas via Mercado Pago ou Stripe aparecerão aqui."
-                  />
-                ) : (
-                  <>
-                    {/* Mobile Cards */}
-                    <div className="space-y-2.5 md:hidden">
-                      {overview.recentOrders.map((o) => (
-                        <div
-                          key={o.id}
-                          className="rounded-2xl border border-white/[0.07] bg-[#111113] p-4 text-xs"
-                        >
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="font-mono font-semibold text-[#FAFAFA]">
-                              {o.orderNumber}
-                            </span>
-                            <StatusBadge
-                              status={
-                                o.status === "PAID"
-                                  ? "success"
-                                  : o.status === "REFUNDED"
-                                    ? "danger"
-                                    : "warning"
-                              }
-                              label={o.status}
-                            />
-                          </div>
-                          <div className="mt-1 truncate text-[11px] text-[#71717A]">
-                            {o.buyerEmail}
-                          </div>
-                          <div className="mt-3 flex items-center justify-between border-t border-white/[0.06] pt-2.5">
-                            <span className="font-sans font-semibold text-[#FAFAFA] tabular-nums">
-                              {o.currency} {o.totalAmount}
-                            </span>
-                            {o.status !== "REFUNDED" && (
-                              <button
-                                type="button"
-                                onClick={() => askRefundOrder(o)}
-                                className="rounded-lg border border-red-500/25 bg-red-500/10 px-2.5 py-1 text-[11px] text-red-400"
-                              >
-                                Reembolsar
-                              </button>
-                            )}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
+                {/* Store Orders List + CSV Export */}
+                <div className="rounded-2xl border border-white/[0.07] bg-[#111113] p-5 sm:p-6">
+                  <div className="mb-4 flex items-center justify-between gap-2">
+                    <h3 className="text-sm font-semibold text-[#FAFAFA]">
+                      Status dos Pedidos da Loja
+                    </h3>
+                    <a
+                      href="/api/admin/orders/export"
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-[#FAFAFA] px-3.5 py-2 text-xs font-semibold text-[#09090B] hover:bg-white"
+                    >
+                      <Download className="h-3.5 w-3.5" /> Exportar CSV
+                    </a>
+                  </div>
 
-                    {/* Desktop Table */}
-                    <div className="hidden overflow-hidden rounded-2xl border border-white/[0.07] bg-[#111113] md:block">
-                      <table className="w-full text-left text-xs">
-                        <thead className="border-b border-white/[0.07] text-[11px] text-[#71717A]">
-                          <tr>
-                            <th className="px-4 py-3 font-medium">Pedido</th>
-                            <th className="px-4 py-3 font-medium">Cliente</th>
-                            <th className="px-4 py-3 font-medium">Valor</th>
-                            <th className="px-4 py-3 font-medium">Status</th>
-                            <th className="px-4 py-3 text-right font-medium">Ação</th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-white/[0.06]">
-                          {overview.recentOrders.map((o) => (
-                            <tr key={o.id} className="hover:bg-white/[0.02]">
-                              <td className="px-4 py-3 font-mono font-semibold text-[#FAFAFA]">
-                                {o.orderNumber}
-                              </td>
-                              <td className="px-4 py-3 text-[#A1A1AA]">{o.buyerEmail}</td>
-                              <td className="px-4 py-3 font-sans font-semibold text-[#FAFAFA] tabular-nums">
-                                {o.currency} {o.totalAmount}
-                              </td>
-                              <td className="px-4 py-3">
+                  {(() => {
+                    const list = (overview?.recentOrders || []).filter((o) =>
+                      orderStatusFilter === "ALL" ? true : o.status === orderStatusFilter
+                    );
+                    if (list.length === 0) {
+                      return (
+                        <EmptyState
+                          icon={<ShoppingBag className="h-5 w-5" />}
+                          title="Nenhum pedido neste status"
+                          description="Pedidos via Mercado Pago PIX/Cartão ou Stripe aparecerão aqui em tempo real."
+                        />
+                      );
+                    }
+                    return (
+                      <>
+                        {/* Mobile Cards */}
+                        <div className="space-y-3 md:hidden">
+                          {list.map((o) => (
+                            <div
+                              key={o.id}
+                              className="rounded-xl border border-white/[0.06] bg-[#0D0D0F] p-4 text-xs"
+                            >
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="font-mono font-semibold text-[#FAFAFA]">
+                                  {o.orderNumber}
+                                </span>
                                 <StatusBadge
                                   status={
                                     o.status === "PAID"
@@ -1829,30 +1963,90 @@ export function SuperAdminDashboard({ initialUser }: { initialUser: AuthUser }) 
                                   }
                                   label={o.status}
                                 />
-                              </td>
-                              <td className="px-4 py-3 text-right">
+                              </div>
+                              <div className="mt-1 truncate text-xs text-[#71717A]">
+                                {o.buyerEmail}
+                              </div>
+                              <div className="mt-3 flex items-center justify-between border-t border-white/[0.06] pt-3">
+                                <span className="font-sans text-sm font-semibold text-[#FAFAFA] tabular-nums">
+                                  {o.currency} {o.totalAmount}
+                                </span>
                                 {o.status !== "REFUNDED" && (
                                   <button
                                     type="button"
                                     onClick={() => askRefundOrder(o)}
-                                    className="rounded-lg border border-red-500/25 bg-red-500/10 px-2.5 py-1 text-[11px] text-red-400 hover:bg-red-500/20"
+                                    className="rounded-lg border border-red-500/25 bg-red-500/10 px-3 py-1.5 text-xs text-red-400"
                                   >
                                     Reembolsar
                                   </button>
                                 )}
-                              </td>
-                            </tr>
+                              </div>
+                            </div>
                           ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  </>
-                )}
+                        </div>
+
+                        {/* Desktop Table */}
+                        <div className="hidden overflow-hidden rounded-xl border border-white/[0.06] md:block">
+                          <table className="w-full text-left text-xs">
+                            <thead className="border-b border-white/[0.07] bg-[#0D0D0F] text-xs text-[#71717A]">
+                              <tr>
+                                <th className="px-4 py-3 font-medium">Pedido</th>
+                                <th className="px-4 py-3 font-medium">Cliente</th>
+                                <th className="px-4 py-3 font-medium">Valor</th>
+                                <th className="px-4 py-3 font-medium">Status</th>
+                                <th className="px-4 py-3 text-right font-medium">Ação</th>
+                              </tr>
+                            </thead>
+                            <tbody className="divide-y divide-white/[0.06]">
+                              {list.map((o) => (
+                                <tr key={o.id} className="hover:bg-white/[0.02]">
+                                  <td className="px-4 py-3.5 font-mono font-semibold text-[#FAFAFA]">
+                                    {o.orderNumber}
+                                  </td>
+                                  <td className="px-4 py-3.5 text-[#A1A1AA]">{o.buyerEmail}</td>
+                                  <td className="px-4 py-3.5 font-sans font-semibold text-[#FAFAFA] tabular-nums">
+                                    {o.currency} {o.totalAmount}
+                                  </td>
+                                  <td className="px-4 py-3.5">
+                                    <StatusBadge
+                                      status={
+                                        o.status === "PAID"
+                                          ? "success"
+                                          : o.status === "REFUNDED"
+                                            ? "danger"
+                                            : "warning"
+                                      }
+                                      label={o.status}
+                                    />
+                                  </td>
+                                  <td className="px-4 py-3.5 text-right">
+                                    {o.status !== "REFUNDED" && (
+                                      <button
+                                        type="button"
+                                        onClick={() => askRefundOrder(o)}
+                                        className="rounded-lg border border-red-500/25 bg-red-500/10 px-3 py-1.5 text-xs text-red-400 hover:bg-red-500/20"
+                                      >
+                                        Reembolsar
+                                      </button>
+                                    )}
+                                  </td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      </>
+                    );
+                  })()}
+                </div>
+
+                {/* Mix & Master Production Status unified inside Pedidos */}
+                <AdminServicesPanel view="MIX_MASTER" />
               </div>
             )}
 
-            {commercialSub === "mix-master" && <AdminServicesPanel view="MIX_MASTER" />}
-            {commercialSub === "schedule" && <AdminServicesPanel view="BOOKINGS" />}
+            {/* Agenda: ALL confirmed commitments from placed orders */}
+            {commercialSub === "schedule" && <AdminServicesPanel view="AGENDA" />}
           </div>
         )}
 
