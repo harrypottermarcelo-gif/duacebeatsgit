@@ -14,11 +14,16 @@ export async function GET(req: NextRequest) {
   const db = await readDb();
   const now = new Date();
   const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
+  const dayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const fxRate = db.financeSettings?.usdToBrlRate || 5.8;
 
   const paidOrders = db.orders.filter((o) => o.status === "PAID");
   const pendingOrders = db.orders.filter((o) => o.status === "PENDING");
   const monthPaidOrders = paidOrders.filter(
     (o) => new Date(o.paidAt || o.createdAt).getTime() >= monthStart
+  );
+  const todayPaidOrders = paidOrders.filter(
+    (o) => new Date(o.paidAt || o.createdAt).getTime() >= dayStart
   );
 
   const revenueBrl = paidOrders
@@ -30,6 +35,14 @@ export async function GET(req: NextRequest) {
   const monthRevenueBrl = monthPaidOrders
     .filter((o) => o.currency === "BRL")
     .reduce((acc, o) => acc + o.totalAmount, 0);
+  const todayRevenueBrl = todayPaidOrders
+    .filter((o) => o.currency === "BRL")
+    .reduce((acc, o) => acc + o.totalAmount, 0);
+  const todayRevenueUsd = todayPaidOrders
+    .filter((o) => o.currency === "USD")
+    .reduce((acc, o) => acc + o.totalAmount, 0);
+  const todayConsolidatedBrl =
+    Math.round((todayRevenueBrl + todayRevenueUsd * fxRate) * 100) / 100;
 
   const publishedProducts = db.products.filter((p) => p.published);
   const topProducts = [...db.products]
@@ -59,6 +72,10 @@ export async function GET(req: NextRequest) {
       revenueBrl,
       revenueUsd,
       monthRevenueBrl,
+      todaySalesCount: todayPaidOrders.length,
+      todayRevenueBrl,
+      todayRevenueUsd,
+      todayConsolidatedBrl,
       pendingOrdersCount: pendingOrders.length,
       completedOrdersCount: paidOrders.length,
       totalUsers: db.users.length,

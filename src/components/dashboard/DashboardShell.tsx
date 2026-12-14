@@ -96,11 +96,8 @@ export function DashboardShell({
   const [mobileInspectorOpen, setMobileInspectorOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
-  // Keep sub-groups expanded for active section + manually toggled sections
-  const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({
-    store: true,
-    commercial: true,
-  });
+  // Sub-groups start closed and expand only when clicking their parent menu item
+  const [expandedGroupId, setExpandedGroupId] = useState<string | null>(null);
 
   const roleInfo = ROLE_META[user.role];
   const initials = (user.fullName || user.email).slice(0, 2).toUpperCase();
@@ -109,7 +106,7 @@ export function DashboardShell({
   const groupedTabs = useMemo(() => {
     const groups: { name: string; items: DashboardTab[] }[] = [];
     for (const tab of tabs) {
-      const groupName = tab.group || "Navegação";
+      const groupName = tab.group ?? "";
       let grp = groups.find((g) => g.name === groupName);
       if (!grp) {
         grp = { name: groupName, items: [] };
@@ -160,10 +157,11 @@ export function DashboardShell({
   const handleParentClick = (tab: DashboardTab) => {
     onSelectTab(tab.id);
     if (tab.subItems && tab.subItems.length > 0) {
-      setExpandedGroups((prev) => ({
-        ...prev,
-        [tab.id]: tab.id === activeTab ? !prev[tab.id] : true,
-      }));
+      setExpandedGroupId((prev) =>
+        tab.id === activeTab && prev === tab.id ? null : tab.id
+      );
+    } else {
+      setExpandedGroupId(null);
     }
   };
 
@@ -244,9 +242,9 @@ export function DashboardShell({
           className="flex-1 space-y-5 overflow-y-auto px-3.5 py-2"
           aria-label="Navegação principal do painel"
         >
-          {groupedTabs.map((group) => (
-            <div key={group.name} className="space-y-1">
-              {!collapsed && (
+          {groupedTabs.map((group, gIdx) => (
+            <div key={group.name || `ungrouped-${gIdx}`} className="space-y-1">
+              {!collapsed && group.name && (
                 <div className="px-2.5 pb-1 text-[10px] font-semibold tracking-[0.14em] text-[#52525B] uppercase">
                   {group.name}
                 </div>
@@ -254,7 +252,7 @@ export function DashboardShell({
               {group.items.map((tab) => {
                 const active = tab.id === activeTab;
                 const hasSub = Boolean(tab.subItems && tab.subItems.length > 0);
-                const isExpanded = !collapsed && hasSub && (expandedGroups[tab.id] || active);
+                const isExpanded = !collapsed && hasSub && expandedGroupId === tab.id;
 
                 return (
                   <div key={tab.id} className="space-y-1">
@@ -608,20 +606,24 @@ export function DashboardShell({
             </div>
 
             <nav className="flex-1 space-y-5 overflow-y-auto py-1">
-              {groupedTabs.map((group) => (
-                <div key={group.name} className="space-y-1">
-                  <div className="px-3 pb-1 text-[10px] font-semibold tracking-[0.14em] text-[#52525B] uppercase">
-                    {group.name}
-                  </div>
+              {groupedTabs.map((group, gIdx) => (
+                <div key={group.name || `mob-ungrouped-${gIdx}`} className="space-y-1">
+                  {group.name && (
+                    <div className="px-3 pb-1 text-[10px] font-semibold tracking-[0.14em] text-[#52525B] uppercase">
+                      {group.name}
+                    </div>
+                  )}
                   {group.items.map((tab) => {
                     const active = tab.id === activeTab;
+                    const hasSub = Boolean(tab.subItems && tab.subItems.length > 0);
+                    const isMobExpanded = hasSub && expandedGroupId === tab.id;
                     return (
                       <div key={tab.id} className="space-y-1">
                         <button
                           type="button"
                           onClick={() => {
-                            onSelectTab(tab.id);
-                            if (!tab.subItems?.length) setMobileNavOpen(false);
+                            handleParentClick(tab);
+                            if (!hasSub) setMobileNavOpen(false);
                           }}
                           className={`flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-xs font-medium ${
                             active ? "bg-[#1A1A1D] text-[#FAFAFA]" : "text-[#A1A1AA]"
@@ -633,14 +635,23 @@ export function DashboardShell({
                             </span>
                             <span>{tab.label}</span>
                           </span>
-                          {tab.badge !== undefined && Number(tab.badge) > 0 && (
-                            <span className="rounded bg-white/[0.06] px-1.5 py-0.5 font-mono text-[10px] text-[#A1A1AA]">
-                              {tab.badge}
-                            </span>
-                          )}
+                          <span className="flex items-center gap-1.5">
+                            {tab.badge !== undefined && Number(tab.badge) > 0 && (
+                              <span className="rounded bg-white/[0.06] px-1.5 py-0.5 font-mono text-[10px] text-[#A1A1AA]">
+                                {tab.badge}
+                              </span>
+                            )}
+                            {hasSub && (
+                              <ChevronDown
+                                className={`h-3.5 w-3.5 text-[#52525B] transition-transform ${
+                                  isMobExpanded ? "rotate-0" : "-rotate-90"
+                                }`}
+                              />
+                            )}
+                          </span>
                         </button>
 
-                        {tab.subItems && tab.subItems.length > 0 && (
+                        {isMobExpanded && tab.subItems && (
                           <div className="ml-5 space-y-0.5 border-l border-white/[0.08] pl-3">
                             {tab.subItems.map((sub) => (
                               <button

@@ -47,7 +47,6 @@ import { AnimatedWindowModal, WizardStep } from "@/components/dashboard/ui/Anima
 import {
   ConfirmDialog,
   EmptyState,
-  PillNavigation,
   StatCard,
   StatusBadge,
   ToastBanner,
@@ -102,6 +101,10 @@ interface OverviewData {
     revenueBrl: number;
     revenueUsd: number;
     monthRevenueBrl: number;
+    todaySalesCount?: number;
+    todayRevenueBrl?: number;
+    todayRevenueUsd?: number;
+    todayConsolidatedBrl?: number;
     pendingOrdersCount: number;
     completedOrdersCount: number;
     totalUsers: number;
@@ -574,13 +577,13 @@ export function SuperAdminDashboard({ initialUser }: { initialUser: AuthUser }) 
     );
   });
 
-  // Menu Organized into: Área Criativa / Ferramentas / Comercial / Configurações
+  // Menu Organized into: (Início sem grupo) / Ferramentas / Comercial / Configurações
   const pillars: DashboardTab[] = [
     {
       id: "home",
       label: "Início",
       shortLabel: "Início",
-      group: "Área Criativa",
+      group: "",
       icon: <Home className="h-[17px] w-[17px]" />,
     },
     {
@@ -982,13 +985,33 @@ export function SuperAdminDashboard({ initialUser }: { initialUser: AuthUser }) 
   const inspectedProduct = products.find((p) => p.id === selectedProductId) || null;
   const inspectedUser = users.find((u) => u.id === selectedUserId) || null;
 
-  // Contextual Pillar Titles (Clean single-line headers, zero bloat)
+  // Contextual Pillar + Sub-page Titles (clean breadcrumb-free header since menu controls sub-pages)
+  const studioTitleMap: Record<StudioSub, string> = {
+    "ai-manager": "FastPublishing — Upload & IA",
+    publishing: "FastPublishing — Canais YT/IG",
+    "ai-costs": "FastPublishing — Custos IA",
+  };
+  const storeTitleMap: Record<StoreSub, string> = {
+    catalog: "Minha Loja — Catálogo & Produtos",
+    licenses: "Minha Loja — Licenças & Contratos",
+    marketing: "Minha Loja — Cupons & Banners",
+  };
+  const commercialTitleMap: Record<CommercialSub, string> = {
+    finance: "Pagamentos & Vendas — Gateways",
+    orders: "Pagamentos & Vendas — Pedidos & Status",
+    schedule: "Pagamentos & Vendas — Agenda de Compromissos",
+  };
+  const systemTitleMap: Record<SystemSub, string> = {
+    users: "Gestão do Site — Usuários & RBAC",
+    audit: "Gestão do Site — Auditoria & Backup",
+  };
+
   const headerCopy: Record<PillarId, { title: string; subtitle: string }> = {
     home: { title: "Início", subtitle: "" },
-    studio: { title: "FastPublishing", subtitle: "" },
-    store: { title: "Minha Loja", subtitle: "" },
-    commercial: { title: "Pagamentos & Vendas", subtitle: "" },
-    system: { title: "Gestão do Site", subtitle: "" },
+    studio: { title: studioTitleMap[studioSub], subtitle: "" },
+    store: { title: storeTitleMap[storeSub], subtitle: "" },
+    commercial: { title: commercialTitleMap[commercialSub], subtitle: "" },
+    system: { title: systemTitleMap[systemSub], subtitle: "" },
     "my-settings": { title: "Minhas Configurações", subtitle: "" },
   };
 
@@ -1383,12 +1406,23 @@ export function SuperAdminDashboard({ initialUser }: { initialUser: AuthUser }) 
               </button>
             </div>
 
-            {/* 3 Crisp Monochrome KPI Blocks */}
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            {/* 4 Crisp Monochrome KPI Blocks — Including REAL Today's Earnings */}
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
               <StatCard
-                label="Faturamento (BRL)"
-                value={`R$ ${(m?.revenueBrl ?? 0).toLocaleString("pt-BR")}`}
-                hint={`USD $${(m?.revenueUsd ?? 0).toLocaleString("en-US")}`}
+                label="Rendimentos do Dia"
+                value={`R$ ${(m?.todayConsolidatedBrl ?? 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
+                hint={`${m?.todaySalesCount ?? 0} venda(s) hoje • USD $${(m?.todayRevenueUsd ?? 0).toFixed(2)}`}
+                icon={<DollarSign className="h-4 w-4" />}
+                accent={(m?.todayConsolidatedBrl ?? 0) > 0 ? "emerald" : "default"}
+                onClick={() => {
+                  setPillar("commercial");
+                  setCommercialSub("finance");
+                }}
+              />
+              <StatCard
+                label="Faturamento Total"
+                value={`R$ ${(m?.revenueBrl ?? 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
+                hint={`Mês: R$ ${(m?.monthRevenueBrl ?? 0).toLocaleString("pt-BR")} • USD $${(m?.revenueUsd ?? 0).toLocaleString("en-US")}`}
                 icon={<Wallet className="h-4 w-4" />}
                 onClick={() => {
                   setPillar("commercial");
@@ -1560,19 +1594,9 @@ export function SuperAdminDashboard({ initialUser }: { initialUser: AuthUser }) 
           </div>
         )}
 
-        {/* ==================== FASTPUBLISHING (ÁREA CRIATIVA) ==================== */}
+        {/* ==================== FASTPUBLISHING (FERRAMENTAS) ==================== */}
         {pillar === "studio" && (
           <div className="space-y-4">
-            <PillNavigation
-              activeId={studioSub}
-              onChange={(id) => setStudioSub(id as StudioSub)}
-              items={[
-                { id: "ai-manager", label: "Upload & IA", icon: <Zap className="h-3.5 w-3.5" /> },
-                { id: "publishing", label: "Canais YT/IG", icon: <Radio className="h-3.5 w-3.5" /> },
-                { id: "ai-costs", label: "Custos IA", icon: <DollarSign className="h-3.5 w-3.5" /> },
-              ]}
-            />
-
             {studioSub === "ai-manager" && (
               <AiBeatManagerPanel
                 initialSubTab="studio"
@@ -1591,33 +1615,9 @@ export function SuperAdminDashboard({ initialUser }: { initialUser: AuthUser }) 
           </div>
         )}
 
-        {/* ==================== PILAR 3: LOJA ==================== */}
+        {/* ==================== MINHA LOJA ==================== */}
         {pillar === "store" && (
-          <div className="space-y-6">
-            <PillNavigation
-              activeId={storeSub}
-              onChange={(id) => setStoreSub(id as StoreSub)}
-              items={[
-                {
-                  id: "catalog",
-                  label: "Catálogo & Produtos",
-                  icon: <Disc3 className="h-3.5 w-3.5" />,
-                  badge: products.length,
-                },
-                {
-                  id: "licenses",
-                  label: "Licenças & Contratos PDF",
-                  icon: <FileCheck2 className="h-3.5 w-3.5" />,
-                },
-                {
-                  id: "marketing",
-                  label: "Cupons & Banners",
-                  icon: <Megaphone className="h-3.5 w-3.5" />,
-                  badge: coupons.length,
-                },
-              ]}
-            />
-
+          <div className="space-y-4">
             {/* Sub A: Catálogo & Produtos (Ultra-Clean Mobile-First List) */}
             {storeSub === "catalog" && (
               <div className="space-y-4">
@@ -1851,32 +1851,9 @@ export function SuperAdminDashboard({ initialUser }: { initialUser: AuthUser }) 
           </div>
         )}
 
-        {/* ==================== PILAR 4: PAGAMENTOS & VENDAS (ORGANIZADO EM 3 BLOCOS CLAROS) ==================== */}
+        {/* ==================== PAGAMENTOS & VENDAS ==================== */}
         {pillar === "commercial" && (
           <div className="space-y-5">
-            <PillNavigation
-              activeId={commercialSub}
-              onChange={(id) => setCommercialSub(id as CommercialSub)}
-              items={[
-                {
-                  id: "finance",
-                  label: "Pagamentos & Gateways",
-                  icon: <Wallet className="h-3.5 w-3.5" />,
-                },
-                {
-                  id: "orders",
-                  label: "Pedidos & Status",
-                  icon: <ShoppingBag className="h-3.5 w-3.5" />,
-                  badge: overview?.recentOrders.length ?? 0,
-                },
-                {
-                  id: "schedule",
-                  label: "Agenda de Compromissos",
-                  icon: <Calendar className="h-3.5 w-3.5" />,
-                },
-              ]}
-            />
-
             {commercialSub === "finance" && (
               <FinanceWalletPanel onBalanceChanged={loadAll} />
             )}
@@ -2070,28 +2047,9 @@ export function SuperAdminDashboard({ initialUser }: { initialUser: AuthUser }) 
           </div>
         )}
 
-        {/* ==================== PILAR 5: SISTEMA ==================== */}
+        {/* ==================== GESTÃO DO SITE ==================== */}
         {pillar === "system" && (
-          <div className="space-y-6">
-            <PillNavigation
-              activeId={systemSub}
-              onChange={(id) => setSystemSub(id as SystemSub)}
-              items={[
-                {
-                  id: "users",
-                  label: "Usuários & Permissões",
-                  icon: <Users className="h-3.5 w-3.5" />,
-                  badge: users.length,
-                },
-                {
-                  id: "audit",
-                  label: "Auditoria & Backup",
-                  icon: <ShieldCheck className="h-3.5 w-3.5" />,
-                  badge: auditLogs.length,
-                },
-              ]}
-            />
-
+          <div className="space-y-5">
             {/* Sub A: Usuários & Permissões RBAC (Responsive Mobile Cards + Desktop Table) */}
             {systemSub === "users" && (
               <div className="space-y-4">
