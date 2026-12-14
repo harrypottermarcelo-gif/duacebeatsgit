@@ -32,6 +32,15 @@ export type DigitalProductType =
   | "SAMPLE_PACK"
   | "OTHER";
 
+export interface DbUserSocialLinks {
+  instagram?: string;
+  youtube?: string;
+  spotify?: string;
+  appleMusic?: string;
+  tiktok?: string;
+  website?: string;
+}
+
 export interface DbUser {
   id: string;
   username: string | null;
@@ -44,6 +53,11 @@ export interface DbUser {
   artistName: string;
   phone: string;
   avatarUrl: string | null;
+  address?: string;
+  city?: string;
+  country?: string;
+  bio?: string;
+  socialLinks?: DbUserSocialLinks;
   isOwner: boolean; // True ONLY for Super Admin DUACE — immutable protection
   createdAt: string;
   updatedAt: string;
@@ -914,6 +928,11 @@ export function toPublicUser(u: DbUser) {
     artistName: u.artistName,
     phone: u.phone,
     avatarUrl: u.avatarUrl,
+    address: u.address || "",
+    city: u.city || "",
+    country: u.country || "Brasil",
+    bio: u.bio || "",
+    socialLinks: u.socialLinks || {},
     isOwner: u.isOwner,
     createdAt: u.createdAt,
     updatedAt: u.updatedAt,

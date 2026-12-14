@@ -372,8 +372,18 @@ export function DashboardShell({
 
           {!collapsed && (
             <div className="flex items-center gap-2.5 rounded-xl border border-white/[0.06] bg-[#111113] p-2.5">
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#1F1F23] font-mono text-[11px] font-bold text-[#FAFAFA]">
-                {initials}
+              <div className="relative flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-[#1F1F23] font-mono text-[11px] font-bold text-[#FAFAFA]">
+                {user.avatarUrl ? (
+                  <Image
+                    src={user.avatarUrl}
+                    alt={user.fullName}
+                    fill
+                    sizes="32px"
+                    className="object-cover"
+                  />
+                ) : (
+                  initials
+                )}
               </div>
               <div className="min-w-0 leading-tight">
                 <div className="truncate text-xs font-medium text-[#FAFAFA]">

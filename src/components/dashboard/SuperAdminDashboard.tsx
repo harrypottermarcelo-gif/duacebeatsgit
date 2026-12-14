@@ -33,6 +33,7 @@ import {
   Ticket,
   Trash2,
   Upload,
+  UserCog,
   Users,
   Wallet,
   Zap,
@@ -57,6 +58,7 @@ import { AdminServicesPanel } from "@/components/dashboard/AdminServicesPanel";
 import { AiBeatManagerPanel } from "@/components/dashboard/AiBeatManagerPanel";
 import { MultichannelPublishingPanel } from "@/components/dashboard/MultichannelPublishingPanel";
 import { FinanceWalletPanel } from "@/components/dashboard/FinanceWalletPanel";
+import { MyAccountSettingsPanel } from "@/components/dashboard/MyAccountSettingsPanel";
 import { CURATED_PHOTOS } from "@/data/duace";
 import type { AuthUser } from "@/lib/auth-context";
 import {
@@ -67,7 +69,7 @@ import {
   UserRole,
 } from "@/server/rbac";
 
-type PillarId = "home" | "studio" | "store" | "commercial" | "system";
+type PillarId = "home" | "studio" | "store" | "commercial" | "system" | "my-settings";
 type StudioSub = "ai-manager" | "publishing" | "ai-costs";
 type StoreSub = "catalog" | "licenses" | "marketing";
 type CommercialSub = "finance" | "orders" | "schedule";
@@ -189,7 +191,8 @@ interface IntegrationsHealth {
 }
 
 export function SuperAdminDashboard({ initialUser }: { initialUser: AuthUser }) {
-  // 5-Pillar Navigation + Sub-navigation Pills
+  const [currentUser, setCurrentUser] = useState<AuthUser>(initialUser);
+  // Navigation + Sub-navigation Pills
   const [pillar, setPillar] = useState<PillarId>("home");
   const [studioSub, setStudioSub] = useState<StudioSub>("ai-manager");
   const [storeSub, setStoreSub] = useState<StoreSub>("catalog");
@@ -571,7 +574,7 @@ export function SuperAdminDashboard({ initialUser }: { initialUser: AuthUser }) 
     );
   });
 
-  // Separated 3-Group Sidebar Menu with Nested Sub-Groups (Área Criativa / Comercial / Gestão do Site)
+  // Menu Organized into: Área Criativa / Ferramentas / Comercial / Configurações
   const pillars: DashboardTab[] = [
     {
       id: "home",
@@ -584,7 +587,7 @@ export function SuperAdminDashboard({ initialUser }: { initialUser: AuthUser }) 
       id: "studio",
       label: "FastPublishing",
       shortLabel: "FastPub",
-      group: "Área Criativa",
+      group: "Ferramentas",
       icon: <Zap className="h-[17px] w-[17px]" />,
       subItems: [
         {
@@ -706,7 +709,7 @@ export function SuperAdminDashboard({ initialUser }: { initialUser: AuthUser }) 
       id: "system",
       label: "Gestão do Site",
       shortLabel: "Gestão",
-      group: "Gestão do Site",
+      group: "Configurações",
       icon: <Settings className="h-[17px] w-[17px]" />,
       badge: users.length,
       subItems: [
@@ -732,6 +735,13 @@ export function SuperAdminDashboard({ initialUser }: { initialUser: AuthUser }) 
           },
         },
       ],
+    },
+    {
+      id: "my-settings",
+      label: "Minhas Configurações",
+      shortLabel: "Perfil",
+      group: "Configurações",
+      icon: <UserCog className="h-[17px] w-[17px]" />,
     },
   ];
 
@@ -871,6 +881,15 @@ export function SuperAdminDashboard({ initialUser }: { initialUser: AuthUser }) 
         },
       },
       {
+        id: "nav-my-settings",
+        category: "Configurações",
+        title: "Minhas Configurações — Perfil, Foto, Endereço & Redes",
+        subtitle: "Atualizar nome, endereço, redes sociais, foto de perfil e senha",
+        keywords: ["perfil", "foto", "avatar", "endereco", "redes", "instagram", "senha", "minhas configuracoes"],
+        icon: <UserCog className="h-4 w-4" />,
+        onSelect: () => setPillar("my-settings"),
+      },
+      {
         id: "nav-backup",
         category: "Navegação & Ações",
         title: "Logs de Auditoria & Backup JSON",
@@ -970,6 +989,7 @@ export function SuperAdminDashboard({ initialUser }: { initialUser: AuthUser }) 
     store: { title: "Minha Loja", subtitle: "" },
     commercial: { title: "Pagamentos & Vendas", subtitle: "" },
     system: { title: "Gestão do Site", subtitle: "" },
+    "my-settings": { title: "Minhas Configurações", subtitle: "" },
   };
 
   // ==================== ZONE 3: CONTEXTUAL QUICK INSPECTOR ====================
@@ -1258,7 +1278,7 @@ export function SuperAdminDashboard({ initialUser }: { initialUser: AuthUser }) 
 
   return (
     <DashboardShell
-      user={initialUser}
+      user={currentUser}
       tabs={pillars}
       activeTab={pillar}
       onSelectTab={(id) => setPillar(id as PillarId)}
@@ -2313,6 +2333,14 @@ export function SuperAdminDashboard({ initialUser }: { initialUser: AuthUser }) 
               </div>
             )}
           </div>
+        )}
+
+        {/* ==================== MINHAS CONFIGURAÇÕES (PERFIL, FOTO, ENDEREÇO & REDES) ==================== */}
+        {pillar === "my-settings" && (
+          <MyAccountSettingsPanel
+            user={currentUser}
+            onUserUpdated={(next) => setCurrentUser(next)}
+          />
         )}
       </div>
 

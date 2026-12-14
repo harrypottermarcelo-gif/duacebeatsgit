@@ -14,6 +14,18 @@ export interface AuthUser {
   artistName: string;
   phone: string;
   avatarUrl: string | null;
+  address?: string;
+  city?: string;
+  country?: string;
+  bio?: string;
+  socialLinks?: {
+    instagram?: string;
+    youtube?: string;
+    spotify?: string;
+    appleMusic?: string;
+    tiktok?: string;
+    website?: string;
+  };
   isOwner: boolean;
   createdAt: string;
   updatedAt: string;
