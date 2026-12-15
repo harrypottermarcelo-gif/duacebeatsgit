@@ -21,6 +21,7 @@ import {
   Zap,
 } from "lucide-react";
 import { AiBeatManagerPanel } from "@/components/dashboard/AiBeatManagerPanel";
+import { CourseAiStudio } from "@/components/dashboard/CourseAiStudio";
 import { CURATED_PHOTOS } from "@/data/duace";
 import { useStore } from "@/lib/store-context";
 import type { BeatAudioKind } from "@/server/db";
@@ -410,7 +411,8 @@ export function CreateProductStudio({
   };
 
   const isInstrumental = mode === "INSTRUMENTALS";
-  const showManualForm = !isInstrumental || instrumentalTool === "MANUAL";
+  const isCourse = mode === "COURSE";
+  const showManualForm = !isCourse && (!isInstrumental || instrumentalTool === "MANUAL");
 
   return (
     <div className="space-y-6">
@@ -560,6 +562,15 @@ export function CreateProductStudio({
           initialSubTab="studio"
           hideInternalTabs
           onCatalogChanged={onCatalogChanged}
+        />
+      )}
+
+      {/* ==================== WORKSPACE A2: CURSOS COM IA (MP4 + AUTO-NOME + LEGENDAS + EDIÇÃO + AGENTE IA) ==================== */}
+      {isCourse && (
+        <CourseAiStudio
+          onCatalogChanged={onCatalogChanged}
+          onGoToCatalog={onGoToCatalog}
+          onNotify={onNotify}
         />
       )}
 

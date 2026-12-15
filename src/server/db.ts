@@ -485,6 +485,87 @@ export interface DbFinanceSettings {
   updatedAt: string;
 }
 
+export interface CourseLessonEditSpec {
+  cutBreathsAndSilences: boolean;
+  silenceThresholdDb: number; // default -34 dB
+  minSilenceSec: number; // default 0.45 s
+  normalizeAudioLoudness: boolean;
+  colorGrade: "STUDIO_CLEAN" | "CINEMATIC_DARK" | "HIGH_CONTRAST" | "NONE";
+  highlightZoom: boolean;
+  burnSubtitles: boolean;
+  subtitleStyle: "CLEAN_BOTTOM" | "BOLD_YELLOW" | "SIGNAL_DUACE";
+  playbackSpeed: number; // 0.85..1.5
+  trimStartSec: number;
+  trimEndSec: number | null;
+}
+
+export interface CourseSubtitleCue {
+  index: number;
+  startSec: number;
+  endSec: number;
+  text: string;
+}
+
+export interface CourseAgentMessage {
+  id: string;
+  role: "user" | "assistant";
+  text: string;
+  changesSummary?: string;
+  createdAt: string;
+}
+
+export interface DbCourseLesson {
+  id: string;
+  order: number;
+  originalFileName: string;
+  title: string;
+  mode: "RAW_TO_EDIT" | "READY_UPLOAD";
+  status: "QUEUED" | "ANALYZING" | "EDITING" | "READY" | "ERROR";
+  currentStepLabel: string;
+  progressPct: number;
+  rawFileKey: string;
+  rawPreviewUrl: string;
+  editedFileKey: string | null;
+  editedPreviewUrl: string | null;
+  subtitleSrtUrl: string | null;
+  subtitleVttUrl: string | null;
+  subtitleEngine: "WHISPER_API" | "LOCAL_SPEECH_SEGMENTS";
+  subtitles: CourseSubtitleCue[];
+  durationSec: number;
+  editedDurationSec: number | null;
+  silencesRemovedCount: number;
+  timeSavedSec: number;
+  width: number;
+  height: number;
+  fileSizeBytes: number;
+  highlights: { startSec: number; endSec: number; label: string }[];
+  editSpec: CourseLessonEditSpec;
+  agentHistory: CourseAgentMessage[];
+  lastError: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface DbCourseDraft {
+  id: string;
+  title: string;
+  category: string;
+  descriptionPt: string;
+  descriptionEn: string;
+  tags: string[];
+  priceBrl: number;
+  priceUsd: number;
+  promoPriceBrl: number | null;
+  coverUrl: string | null;
+  needsAiEditing: boolean;
+  lessons: DbCourseLesson[];
+  publishedProductId: string | null;
+  status: "DRAFT" | "PROCESSING" | "READY_TO_CONFIRM" | "PUBLISHED";
+  createdById: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface DuaceDatabase {
   version: number;
   users: DbUser[];
@@ -497,6 +578,7 @@ export interface DuaceDatabase {
   bookings: DbBooking[];
   pluginLicenses: DbPluginLicense[];
   aiBeatProjects: DbAiBeatProject[];
+  courseDrafts: DbCourseDraft[];
   aiCostLogs: DbAiCostLog[];
   aiSettings: DbAiSettings;
   socialConnections: DbSocialConnection[];
@@ -712,6 +794,7 @@ function buildInitialDatabase(): DuaceDatabase {
     bookings: [],
     pluginLicenses: [],
     aiBeatProjects: [],
+    courseDrafts: [],
     aiCostLogs: [],
     aiSettings: {
       ...DEFAULT_AI_SETTINGS,
@@ -830,6 +913,10 @@ export async function readDb(): Promise<DuaceDatabase> {
       parsed.paymentGateways = buildDefaultPaymentGateways();
       dirty = true;
     }
+    if (!Array.isArray(parsed.courseDrafts)) {
+      parsed.courseDrafts = [];
+      dirty = true;
+    }
     if (dirty) {
       await persistDbUnlocked(parsed);
     }
@@ -901,6 +988,9 @@ async function readDbNoWait(): Promise<DuaceDatabase> {
     }
     if (!parsed.paymentGateways) {
       parsed.paymentGateways = buildDefaultPaymentGateways();
+    }
+    if (!Array.isArray(parsed.courseDrafts)) {
+      parsed.courseDrafts = [];
     }
     return parsed;
   } catch {
