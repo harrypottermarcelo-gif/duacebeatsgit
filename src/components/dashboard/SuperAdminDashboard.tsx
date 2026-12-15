@@ -812,9 +812,9 @@ export function SuperAdminDashboard({ initialUser }: { initialUser: AuthUser }) 
       {
         id: "nav-publishing",
         category: "Navegação & Ações",
-        title: "Publicações YouTube & Instagram Reels",
-        subtitle: "OAuth, agendamento e pacote manual .TXT",
-        keywords: ["youtube", "instagram", "reels", "shorts", "publicar", "oauth"],
+        title: "Social Publisher — Conteúdos YT, Shorts & Reels",
+        subtitle: "Publicação e agendamento de conteúdos via OAuth ou pacote manual",
+        keywords: ["youtube", "instagram", "reels", "shorts", "publicar", "conteudo", "agendar", "oauth"],
         icon: <Radio className="h-4 w-4" />,
         onSelect: () => {
           setPillar("studio");
@@ -1641,9 +1641,9 @@ export function SuperAdminDashboard({ initialUser }: { initialUser: AuthUser }) 
                     name: "Social Publisher",
                     badge: "Ativo",
                     badgeTone: "success" as const,
-                    desc: "Publicação e agendamento de Beats no YouTube, Shorts e Instagram Reels.",
+                    desc: "Publicação e agendamento de Conteúdos no YouTube, Shorts e Instagram Reels.",
                     icon: <Radio className="h-6 w-6 text-[#FAFAFA]" />,
-                    actionLabel: "Abrir Canais",
+                    actionLabel: "Abrir Social Publisher",
                     onOpen: () => setStudioSub("publishing"),
                   },
                   {

@@ -350,6 +350,7 @@ export interface DbPublicationJob {
   id: string;
   projectId: string;
   beatTitle: string;
+  contentType?: string;
   channel: SocialChannel;
   status:
     | "DRAFT"

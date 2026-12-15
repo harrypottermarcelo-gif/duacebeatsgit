@@ -13,7 +13,8 @@ import {
 export const runtime = "nodejs";
 
 const createPubSchema = z.object({
-  projectId: z.string().min(2),
+  projectId: z.string().trim().optional().nullable().default(null),
+  contentType: z.string().trim().max(60).optional().default("Conteúdo Geral"),
   channel: z.enum(["YOUTUBE", "YOUTUBE_SHORTS", "INSTAGRAM_REELS"]),
   visibility: z.enum(["private", "unlisted", "public"]).default("unlisted"),
   categoryId: z.string().trim().max(12).optional().default("10"),
@@ -22,6 +23,8 @@ const createPubSchema = z.object({
   description: z.string().trim().min(2).max(4900),
   tags: z.array(z.string().trim()).optional().default([]),
   hashtags: z.array(z.string().trim()).optional().default([]),
+  videoUrl: z.string().trim().max(400).nullable().optional().default(null),
+  thumbnailUrl: z.string().trim().max(400).nullable().optional().default(null),
   scheduledFor: z.string().nullable().optional().default(null),
   executeNow: z.boolean().optional().default(false),
 });
@@ -154,10 +157,9 @@ export async function POST(req: NextRequest) {
     }
 
     const db = await readDb();
-    const project = db.aiBeatProjects.find((p) => p.id === parsed.data.projectId);
-    if (!project) {
-      return NextResponse.json({ error: "Projeto de beat não encontrado." }, { status: 404 });
-    }
+    const project = parsed.data.projectId
+      ? db.aiBeatProjects.find((p) => p.id === parsed.data.projectId) || null
+      : null;
 
     // STRICT CONSENT GATE: Never attempt live API publish without explicit artist consent!
     if (parsed.data.executeNow && !db.publishingRules.explicitPublishingConsent) {
@@ -172,11 +174,17 @@ export async function POST(req: NextRequest) {
 
     const isVertical =
       parsed.data.channel === "INSTAGRAM_REELS" || parsed.data.channel === "YOUTUBE_SHORTS";
-    const videoAsset = isVertical ? project.reelsVideo : project.youtubeVideo;
-    const videoUrl = videoAsset?.videoUrl || null;
-    const thumbnailUrl = isVertical
-      ? project.coverSet?.verticalUrl || project.coverUrl
-      : project.coverSet?.landscapeUrl || project.coverUrl;
+    const videoAsset = project ? (isVertical ? project.reelsVideo : project.youtubeVideo) : null;
+    const videoUrl = parsed.data.videoUrl || videoAsset?.videoUrl || null;
+    const thumbnailUrl =
+      parsed.data.thumbnailUrl ||
+      (project
+        ? isVertical
+          ? project.coverSet?.verticalUrl || project.coverUrl
+          : project.coverSet?.landscapeUrl || project.coverUrl
+        : null);
+    const resolvedProjectId = project?.id || "custom_content";
+    const resolvedContentTitle = project?.chosenTitle || project?.originalFileName || parsed.data.title;
 
     const now = new Date().toISOString();
     const jobId = generateId("pub");
@@ -185,8 +193,8 @@ export async function POST(req: NextRequest) {
     let publishedUrl: string | null = null;
     let externalMediaId: string | null = null;
     let statusMessage = parsed.data.scheduledFor
-      ? `Agendado para ${parsed.data.scheduledFor}.`
-      : "Rascunho criado na Central Multicanal.";
+      ? `Conteúdo agendado para ${parsed.data.scheduledFor}.`
+      : "Rascunho de conteúdo salvo no Social Publisher.";
 
     if (parsed.data.executeNow) {
       const providerKey = parsed.data.channel === "INSTAGRAM_REELS" ? "INSTAGRAM" : "YOUTUBE";
@@ -195,7 +203,7 @@ export async function POST(req: NextRequest) {
       if (!videoUrl) {
         status = "MANUAL_PACKAGE_READY";
         statusMessage =
-          "Renderize o vídeo MP4 correspondente no AI Beat Manager antes da publicação direta. Pacote de textos pronto para uso manual.";
+          "Envie o arquivo de vídeo (.MP4/.MOV) acima para publicação direta via API. Pacote completo de textos, tags e hashtags gerado para uso manual.";
       } else if (!conn || !conn.connected || !conn.encryptedAccessToken) {
         status = "MANUAL_PACKAGE_READY";
         statusMessage =
@@ -206,13 +214,17 @@ export async function POST(req: NextRequest) {
         // Real YouTube Data API v3 Upload
         const cleanVideoRel = videoUrl.split("?")[0].replace(/^\/+/, "");
         const videoFilePath = path.join(process.cwd(), "public", cleanVideoRel);
-        const thumbFilePath = project.coverSet?.landscapePngPath || null;
+        const cleanThumbRel = thumbnailUrl?.startsWith("/")
+          ? path.join(process.cwd(), "public", thumbnailUrl.split("?")[0].replace(/^\/+/, ""))
+          : null;
+        const thumbFilePath = project?.coverSet?.landscapePngPath || cleanThumbRel || null;
 
         try {
           const tempJob: DbPublicationJob = {
             id: jobId,
-            projectId: project.id,
-            beatTitle: project.chosenTitle || project.originalFileName,
+            projectId: resolvedProjectId,
+            beatTitle: resolvedContentTitle,
+            contentType: parsed.data.contentType,
             channel: parsed.data.channel,
             status: "PUBLISHING",
             visibility: parsed.data.visibility,
@@ -258,8 +270,9 @@ export async function POST(req: NextRequest) {
           try {
             const tempJob: DbPublicationJob = {
               id: jobId,
-              projectId: project.id,
-              beatTitle: project.chosenTitle || project.originalFileName,
+              projectId: resolvedProjectId,
+              beatTitle: resolvedContentTitle,
+              contentType: parsed.data.contentType,
               channel: "INSTAGRAM_REELS",
               status: "PUBLISHING",
               visibility: "public",
@@ -299,8 +312,9 @@ export async function POST(req: NextRequest) {
     const savedJob = await mutateDb((d) => {
       const job: DbPublicationJob = {
         id: jobId,
-        projectId: project.id,
-        beatTitle: project.chosenTitle || project.originalFileName,
+        projectId: resolvedProjectId,
+        beatTitle: resolvedContentTitle,
+        contentType: parsed.data.contentType,
         channel: parsed.data.channel,
         status,
         visibility: parsed.data.visibility,

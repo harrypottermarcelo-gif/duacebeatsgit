@@ -8,6 +8,7 @@ import { appendAudit, mutateDb } from "@/server/db";
 export const runtime = "nodejs";
 
 const ALLOWED_COVER_EXT = new Set([".jpg", ".jpeg", ".png", ".webp"]);
+const ALLOWED_SOCIAL_VIDEO_EXT = new Set([".mp4", ".mov", ".webm"]);
 const ALLOWED_DIGITAL_EXT = new Set([
   ".wav",
   ".mp3",
@@ -35,7 +36,7 @@ export async function POST(req: NextRequest) {
 
   try {
     const formData = await req.formData();
-    const kind = String(formData.get("kind") || "digital"); // "cover" | "digital"
+    const kind = String(formData.get("kind") || "digital"); // "cover" | "social-video" | "digital"
     const file = formData.get("file");
 
     if (!(file instanceof File)) {
@@ -55,7 +56,14 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    if (kind !== "cover" && !ALLOWED_DIGITAL_EXT.has(ext)) {
+    if (kind === "social-video" && !ALLOWED_SOCIAL_VIDEO_EXT.has(ext)) {
+      return NextResponse.json(
+        { error: "Formato de vídeo inválido. Use MP4, MOV ou WebM." },
+        { status: 400 }
+      );
+    }
+
+    if (kind !== "cover" && kind !== "social-video" && !ALLOWED_DIGITAL_EXT.has(ext)) {
       return NextResponse.json(
         { error: "Formato digital não suportado. Use WAV, MP3, ZIP, RAR, PDF, EPUB, MP4, FXP, VST3, DMG ou EXE." },
         { status: 400 }
@@ -90,6 +98,28 @@ export async function POST(req: NextRequest) {
       });
 
       return NextResponse.json({ ok: true, kind: "cover", url: publicUrl, size: file.size }, { status: 201 });
+    }
+
+    if (kind === "social-video") {
+      const dir = path.join(process.cwd(), "public", "uploads", "social");
+      await fs.mkdir(dir, { recursive: true });
+      await fs.writeFile(path.join(dir, uniqueName), bytes);
+      const publicUrl = `/uploads/social/${uniqueName}`;
+
+      await mutateDb((db) => {
+        appendAudit(db, {
+          actorId: auth.user.id,
+          actorEmail: auth.user.email,
+          actorRole: auth.user.role,
+          action: "SOCIAL_VIDEO_UPLOADED",
+          entityType: "UPLOAD",
+          entityId: uniqueName,
+          details: `Vídeo de conteúdo social enviado (${(file.size / 1024 / 1024).toFixed(2)} MB).`,
+          ip: getClientIp(req),
+        });
+      });
+
+      return NextResponse.json({ ok: true, kind: "social-video", url: publicUrl, size: file.size }, { status: 201 });
     }
 
     // PRIVATE DIGITAL FILE (Outside public/ — protected by /api/downloads/[productId])
