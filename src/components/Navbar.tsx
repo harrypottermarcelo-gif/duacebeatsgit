@@ -9,6 +9,7 @@ import { CURATED_LOGOS } from "@/data/duace";
 import { useAppPreferences } from "@/lib/i18n";
 import { useStore } from "@/lib/store-context";
 import { useAuth } from "@/lib/auth-context";
+import { IS_PANEL_ENABLED } from "@/lib/demo-mode";
 import { LanguageCurrencySwitcher } from "@/components/LanguageCurrencySwitcher";
 
 export function Navbar() {
@@ -130,22 +131,24 @@ export function Navbar() {
             )}
           </button>
 
-          {/* Minha Conta / Active Dashboard Button */}
-          <Link
-            href={user ? dashboardPath : "/minha-conta"}
-            className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-1.5 text-[11px] font-bold tracking-wider uppercase transition-colors ${
-              user?.role === "SUPER_ADMIN"
-                ? "bg-signal text-obsidian hover:bg-signal-hover"
-                : "bg-alabaster text-carbon hover:bg-white"
-            }`}
-          >
-            {user?.role === "SUPER_ADMIN" ? (
-              <Shield className="h-3.5 w-3.5 shrink-0" />
-            ) : (
-              <UserCircle2 className="h-3.5 w-3.5 shrink-0" />
-            )}
-            <span className="hidden sm:inline">{accountLabel}</span>
-          </Link>
+          {/* Minha Conta / Active Dashboard Button (hidden in public demo while panel is in construction) */}
+          {IS_PANEL_ENABLED && (
+            <Link
+              href={user ? dashboardPath : "/minha-conta"}
+              className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-1.5 text-[11px] font-bold tracking-wider uppercase transition-colors ${
+                user?.role === "SUPER_ADMIN"
+                  ? "bg-signal text-obsidian hover:bg-signal-hover"
+                  : "bg-alabaster text-carbon hover:bg-white"
+              }`}
+            >
+              {user?.role === "SUPER_ADMIN" ? (
+                <Shield className="h-3.5 w-3.5 shrink-0" />
+              ) : (
+                <UserCircle2 className="h-3.5 w-3.5 shrink-0" />
+              )}
+              <span className="hidden sm:inline">{accountLabel}</span>
+            </Link>
+          )}
         </div>
       </div>
 
@@ -167,14 +170,16 @@ export function Navbar() {
                 {item.label}
               </Link>
             ))}
-            <Link
-              href={user ? dashboardPath : "/minha-conta"}
-              onClick={() => setOpen(false)}
-              className="mt-1 inline-flex w-full items-center justify-center gap-2 rounded-lg bg-signal py-2.5 text-sm font-bold tracking-wider text-obsidian uppercase"
-            >
-              <UserCircle2 className="h-4 w-4" />
-              {accountLabel}
-            </Link>
+            {IS_PANEL_ENABLED && (
+              <Link
+                href={user ? dashboardPath : "/minha-conta"}
+                onClick={() => setOpen(false)}
+                className="mt-1 inline-flex w-full items-center justify-center gap-2 rounded-lg bg-signal py-2.5 text-sm font-bold tracking-wider text-obsidian uppercase"
+              >
+                <UserCircle2 className="h-4 w-4" />
+                {accountLabel}
+              </Link>
+            )}
           </div>
           <LanguageCurrencySwitcher variant="mobile" />
         </div>

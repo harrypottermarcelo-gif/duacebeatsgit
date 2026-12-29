@@ -27,6 +27,7 @@ import {
 import { PartnerBrandsShowcase } from "@/components/PartnerBrandsShowcase";
 import { AnimatedSocialDock } from "@/components/AnimatedSocialDock";
 import { useAppPreferences } from "@/lib/i18n";
+import { getPressKitPdfUrl } from "@/lib/demo-mode";
 
 export function PressKitView() {
   const { locale } = useAppPreferences();
@@ -73,14 +74,16 @@ export function PressKitView() {
             {/* Real Backend PDF Download CTAs */}
             <div className="mt-8 flex flex-wrap justify-center gap-3">
               <a
-                href="/api/press-kit/pdf?lang=pt"
+                href={getPressKitPdfUrl("pt")}
+                download="DUACE-PressKit-PT.pdf"
                 className="inline-flex items-center gap-2 rounded-full bg-signal px-6 py-3.5 text-xs font-bold tracking-[0.15em] text-obsidian uppercase transition-all hover:-translate-y-0.5 hover:bg-signal-hover"
               >
                 <Download className="h-4 w-4" />
                 Baixar PDF (PT-BR)
               </a>
               <a
-                href="/api/press-kit/pdf?lang=en"
+                href={getPressKitPdfUrl("en")}
+                download="DUACE-PressKit-EN.pdf"
                 className="inline-flex items-center gap-2 rounded-full border border-alabaster/30 bg-graphite px-6 py-3.5 text-xs font-bold tracking-[0.15em] text-alabaster uppercase transition-all hover:-translate-y-0.5 hover:border-alabaster hover:bg-alabaster hover:text-carbon"
               >
                 <Download className="h-4 w-4" />

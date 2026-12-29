@@ -24,6 +24,7 @@ import {
   STUDIO_SESSION_OPTIONS,
 } from "@/data/services";
 import { useAppPreferences } from "@/lib/i18n";
+import { IS_PANEL_ENABLED } from "@/lib/demo-mode";
 import { useAuth } from "@/lib/auth-context";
 
 interface SlotItem {
@@ -681,8 +682,12 @@ export function ServicesHubView() {
                 <ShieldCheck className="h-4 w-4 text-bronze-soft" />
                 <span>
                   {locale === "pt"
-                    ? "Acompanhamento completo do status na sua Minha Conta."
-                    : "Track full order status inside your Account Dashboard."}
+                    ? IS_PANEL_ENABLED
+                      ? "Acompanhamento completo do status na sua Minha Conta."
+                      : "Atendimento e acompanhamento direto via contato oficial."
+                    : IS_PANEL_ENABLED
+                      ? "Track full order status inside your Account Dashboard."
+                      : "Direct tracking and support via official booking contact."}
                 </span>
               </div>
               <button

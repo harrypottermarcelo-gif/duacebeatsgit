@@ -1,6 +1,8 @@
 import type { MetadataRoute } from "next";
 import { STORE_BEATS_CATALOG, STORE_PLUGINS_CATALOG } from "@/data/store";
 
+export const dynamic = "force-static";
+
 export default function sitemap(): MetadataRoute.Sitemap {
   const baseUrl = "https://duace.com.br";
   const now = new Date();

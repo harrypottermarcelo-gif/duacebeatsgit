@@ -10,6 +10,7 @@ import {
   StorePlugin,
 } from "@/data/store";
 import { StudioPreviewEngine } from "@/lib/audio-preview-engine";
+import { IS_STATIC_EXPORT } from "@/lib/demo-mode";
 
 export interface PublicMarketplaceProduct {
   id: string;
@@ -103,6 +104,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [cartOpen, setCartOpen] = useState(false);
 
   const refreshCatalog = useCallback(async () => {
+    if (IS_STATIC_EXPORT) return;
     try {
       const res = await fetch("/api/store/catalog", { cache: "no-store" });
       if (!res.ok) return;

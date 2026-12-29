@@ -17,6 +17,7 @@ import {
   Tag,
 } from "lucide-react";
 import { useAppPreferences } from "@/lib/i18n";
+import { IS_PANEL_ENABLED } from "@/lib/demo-mode";
 import { useStore } from "@/lib/store-context";
 import { useAuth } from "@/lib/auth-context";
 
@@ -277,12 +278,14 @@ export function CheckoutView() {
                     Seus downloads digitais, licenças e recibo oficial já estão liberados na sua Minha Conta.
                   </p>
                   <div className="mt-4 flex flex-wrap gap-2">
-                    <Link
-                      href="/minha-conta"
-                      className="rounded-full bg-emerald-400 px-4 py-2 font-mono text-[11px] font-bold text-obsidian uppercase"
-                    >
-                      Acessar Minha Conta
-                    </Link>
+                    {IS_PANEL_ENABLED && (
+                      <Link
+                        href="/minha-conta"
+                        className="rounded-full bg-emerald-400 px-4 py-2 font-mono text-[11px] font-bold text-obsidian uppercase"
+                      >
+                        Acessar Minha Conta
+                      </Link>
+                    )}
                     <a
                       href={`/api/contracts/order/${existingOrder.id}`}
                       target="_blank"

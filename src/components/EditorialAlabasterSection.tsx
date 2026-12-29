@@ -6,6 +6,7 @@ import { ArrowUpRight, Download } from "lucide-react";
 import { DUACE_BRAND } from "@/data/duace";
 import { KineticHeading } from "@/components/KineticHeading";
 import { useAppPreferences } from "@/lib/i18n";
+import { getPressKitPdfUrl } from "@/lib/demo-mode";
 
 export function EditorialAlabasterSection() {
   const { locale } = useAppPreferences();
@@ -73,7 +74,8 @@ export function EditorialAlabasterSection() {
             <ArrowUpRight className="h-3.5 w-3.5" />
           </Link>
           <a
-            href={`/api/press-kit/pdf?lang=${locale}`}
+            href={getPressKitPdfUrl(locale)}
+            download={`DUACE-PressKit-${locale.toUpperCase()}.pdf`}
             className="inline-flex items-center gap-2 rounded-full border border-carbon/20 px-6 py-3 text-[11px] font-bold tracking-[0.18em] text-carbon uppercase transition-all hover:-translate-y-0.5 hover:border-carbon"
           >
             <Download className="h-3.5 w-3.5" />

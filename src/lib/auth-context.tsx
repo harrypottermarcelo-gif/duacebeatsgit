@@ -2,6 +2,7 @@
 
 import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
 import type { AccountStatus, Permission, UserRole } from "@/server/rbac";
+import { IS_PANEL_ENABLED } from "@/lib/demo-mode";
 
 export interface AuthUser {
   id: string;
@@ -47,6 +48,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState(true);
 
   const refresh = useCallback(async () => {
+    if (!IS_PANEL_ENABLED) {
+      setUser(null);
+      setDashboardPath("/minha-conta");
+      setLoading(false);
+      return;
+    }
     try {
       const res = await fetch("/api/auth/me", { cache: "no-store" });
       if (res.ok) {

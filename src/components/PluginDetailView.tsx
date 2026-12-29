@@ -20,6 +20,7 @@ import {
 import type { StorePlugin } from "@/data/store";
 import { CURATED_LOGOS } from "@/data/duace";
 import { useAppPreferences } from "@/lib/i18n";
+import { IS_PANEL_ENABLED } from "@/lib/demo-mode";
 import { useStore } from "@/lib/store-context";
 
 function makeSaturationCurve(amount: number) {
@@ -408,13 +409,15 @@ export function PluginDetailView({ plugin }: { plugin: StorePlugin }) {
                 ? "Versões, Atualizações & Downloads"
                 : "Versions, Changelog & Downloads"}
             </div>
-            <Link
-              href="/minha-conta"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-obsidian px-3 py-1.5 font-mono text-[10px] text-alabaster uppercase hover:border-signal hover:text-signal"
-            >
-              <Download className="h-3.5 w-3.5" />
-              {locale === "pt" ? "Acessar Downloads na Minha Conta" : "Access Downloads in Account"}
-            </Link>
+            {IS_PANEL_ENABLED && (
+              <Link
+                href="/minha-conta"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-obsidian px-3 py-1.5 font-mono text-[10px] text-alabaster uppercase hover:border-signal hover:text-signal"
+              >
+                <Download className="h-3.5 w-3.5" />
+                {locale === "pt" ? "Acessar Downloads na Minha Conta" : "Access Downloads in Account"}
+              </Link>
+            )}
           </div>
 
           <div className="mt-4 space-y-3">

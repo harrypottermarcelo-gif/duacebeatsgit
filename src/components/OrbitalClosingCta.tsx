@@ -8,6 +8,7 @@ import { ArrowUpRight, Download } from "lucide-react";
 import { CURATED_LOGOS, DUACE_BRAND } from "@/data/duace";
 import { AnimatedSocialDock } from "@/components/AnimatedSocialDock";
 import { useAppPreferences } from "@/lib/i18n";
+import { getPressKitPdfUrl } from "@/lib/demo-mode";
 
 export function OrbitalClosingCta() {
   const { locale } = useAppPreferences();
@@ -66,7 +67,8 @@ export function OrbitalClosingCta() {
             <ArrowUpRight className="h-4 w-4" />
           </Link>
           <a
-            href={`/api/press-kit/pdf?lang=${locale}`}
+            href={getPressKitPdfUrl(locale)}
+            download={`DUACE-PressKit-${locale.toUpperCase()}.pdf`}
             className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-graphite/80 px-6 py-4 text-xs font-bold tracking-[0.16em] text-alabaster uppercase backdrop-blur-md transition-all hover:-translate-y-0.5 hover:border-alabaster hover:bg-alabaster hover:text-carbon"
           >
             <Download className="h-4 w-4 text-signal" />
